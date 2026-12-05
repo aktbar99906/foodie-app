@@ -6,6 +6,7 @@ import { ME } from '@/src/data/sample';
 import { useStore } from '@/src/state/AppStore';
 import { useAuth } from '@/src/state/AuthStore';
 import { colors } from '@/src/theme';
+import { APP_VERSION } from '@/src/version';
 
 export default function ProfileScreen() {
   const { me, ratings, places, follows, games, resetAll } = useStore();
@@ -64,6 +65,7 @@ export default function ProfileScreen() {
 
       <Button label="Sign out" variant="outline" onPress={signOut} style={{ marginTop: 16 }} />
       <Button label="Reset sample data" variant="quiet" onPress={resetAll} />
+      <Text style={[text.meta, { textAlign: 'center' }]}>App version {APP_VERSION}</Text>
     </ScrollView>
   );
 }

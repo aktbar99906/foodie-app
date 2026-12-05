@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui';
 import { colors, dishPalette } from '@/src/theme';
+import { APP_VERSION } from '@/src/version';
 
 export default function Welcome() {
   return (
@@ -20,6 +21,7 @@ export default function Welcome() {
       <View style={styles.actions}>
         <Button label="Register" onPress={() => router.push('/register')} />
         <Button label="Sign in" variant="outline" onPress={() => router.push('/sign-in')} />
+        <Text style={styles.version}>App version {APP_VERSION}</Text>
       </View>
     </SafeAreaView>
   );
@@ -32,5 +34,6 @@ const styles = StyleSheet.create({
   tile: { width: 56, height: 56 },
   logo: { fontSize: 44, fontWeight: '800', color: colors.text },
   tagline: { fontSize: 16, color: colors.muted, textAlign: 'center', lineHeight: 22 },
+  version: { textAlign: 'center', fontSize: 12, color: colors.muted },
   actions: { gap: 12, width: '100%', maxWidth: 420, alignSelf: 'center', paddingBottom: 8 },
 });

@@ -8,7 +8,7 @@ export default function NotFoundScreen() {
     <>
       <Stack.Screen options={{ title: 'Not found' }} />
       <View style={styles.container}>
-        <Text style={styles.title}>This page doesn't exist.</Text>
+        <Text style={styles.title}>This page does not exist.</Text>
         <Link href="/" style={styles.link}>
           Go to the map
         </Link>

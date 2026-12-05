@@ -2,14 +2,12 @@ import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
-import { useClientOnlyValue } from '@/components/useClientOnlyValue';
 import { colors } from '@/src/theme';
 
 type IconName = { ios: string; android: string; web: string };
 
 function icon(name: IconName) {
   return function TabIcon({ color }: { color: ColorValue }) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return <SymbolView name={name as any} tintColor={color} size={26} />;
   };
 }
@@ -24,8 +22,7 @@ export default function TabLayout() {
         headerStyle: { backgroundColor: colors.background },
         headerTitleStyle: { fontWeight: '700', fontSize: 22, color: colors.text },
         headerShadowVisible: false,
-        // Avoid a hydration error with static web rendering.
-        headerShown: useClientOnlyValue(false, true),
+        headerShown: true,
       }}>
       <Tabs.Screen
         name="index"

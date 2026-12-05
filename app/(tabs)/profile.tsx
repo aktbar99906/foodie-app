@@ -17,6 +17,7 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+      <Button label="Sign out" variant="outline" onPress={signOut} style={{ alignSelf: 'flex-end' }} />
       <View style={styles.head}>
         <Avatar name={fullName} color={me.color} size={76} />
         <View style={{ flex: 1 }}>
@@ -63,7 +64,6 @@ export default function ProfileScreen() {
         </Card>
       ))}
 
-      <Button label="Sign out" variant="outline" onPress={signOut} style={{ marginTop: 16 }} />
       <Button label="Reset sample data" variant="quiet" onPress={resetAll} />
       <Text style={[text.meta, { textAlign: 'center' }]}>App version {APP_VERSION}</Text>
     </ScrollView>

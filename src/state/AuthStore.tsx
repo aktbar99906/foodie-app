@@ -43,15 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<PublicAccount | null>(null);
 
+  // Every app launch starts signed out, so the Sign in screen always shows first.
+  // (Testing choice; a remembered session can come back later.)
   useEffect(() => {
-    (async () => {
-      const email = await AsyncStorage.getItem(SESSION_KEY);
-      if (email) {
-        const account = (await loadAccounts()).find((a) => a.email === email);
-        if (account) setUser(toPublic(account));
-      }
-      setReady(true);
-    })().catch(() => setReady(true));
+    AsyncStorage.removeItem(SESSION_KEY)
+      .catch(() => {})
+      .finally(() => setReady(true));
   }, []);
 
   const register = useCallback<Auth['register']>(async ({ name, surname, email, password }) => {

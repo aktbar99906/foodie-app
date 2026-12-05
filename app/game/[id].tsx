@@ -1,0 +1,162 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/ui';
+import type { Dish } from '@/src/data/sample';
+import { useStore } from '@/src/state/AppStore';
+import { colors } from '@/src/theme';
+
+function roundName(size: number) {
+  if (size === 2) return 'Final';
+  if (size === 4) return 'Semi-final';
+  if (size === 8) return 'Quarter-final';
+  return `Round of ${size}`;
+}
+
+function shuffle<T>(items: T[]) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export default function PlayGame() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { games, recordWin, results } = useStore();
+  const game = games.find((g) => g.id === id);
+
+  const [round, setRound] = useState<Dish[]>(() => (game ? shuffle(game.dishes) : []));
+  const [index, setIndex] = useState(0);
+  const [winners, setWinners] = useState<Dish[]>([]);
+  const [champion, setChampion] = useState<Dish | null>(null);
+
+  const leaderboard = useMemo(() => {
+    const counts = (game && results[game.id]) || {};
+    return Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+  }, [game, results]);
+
+  if (!game) {
+    return (
+      <View style={styles.center}>
+        <Text>Game not found.</Text>
+      </View>
+    );
+  }
+
+  const pick = (dish: Dish) => {
+    const next = [...winners, dish];
+    if (index + 2 >= round.length) {
+      if (next.length === 1) {
+        setChampion(dish);
+        recordWin(game.id, dish.name);
+      } else {
+        setRound(next);
+        setIndex(0);
+        setWinners([]);
+      }
+    } else {
+      setIndex(index + 2);
+      setWinners(next);
+    }
+  };
+
+  const restart = () => {
+    setRound(shuffle(game.dishes));
+    setIndex(0);
+    setWinners([]);
+    setChampion(null);
+  };
+
+  if (champion) {
+    return (
+      <ScrollView contentContainerStyle={styles.content} style={{ backgroundColor: colors.background }}>
+        <Stack.Screen options={{ title: game.title }} />
+        <Text style={styles.kicker}>Your winner</Text>
+        <View style={[styles.champ, { backgroundColor: champion.color }]}>
+          <Text style={styles.champText}>{champion.name}</Text>
+        </View>
+        <Text style={styles.h2}>{champion.name} wins!</Text>
+        {leaderboard.length > 0 && (
+          <View style={{ alignSelf: 'stretch', gap: 4 }}>
+            <Text style={{ fontWeight: '700', color: colors.text }}>Most wins on this device</Text>
+            {leaderboard.map(([name, wins]) => (
+              <Text key={name} style={{ color: colors.muted }}>
+                {name}: {wins}
+              </Text>
+            ))}
+          </View>
+        )}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button label="Play again" variant="outline" onPress={restart} />
+          <Button
+            label="Share result"
+            onPress={() => Share.share({ message: `My winner in "${game.title}": ${champion.name}` }).catch(() => {})}
+          />
+        </View>
+        <Button label="Back to games" variant="quiet" onPress={() => router.back()} />
+      </ScrollView>
+    );
+  }
+
+  const a = round[index];
+  const b = round[index + 1];
+
+  return (
+    <ScrollView contentContainerStyle={styles.content} style={{ backgroundColor: colors.background }}>
+      <Stack.Screen options={{ title: game.title }} />
+      <Text style={styles.kicker}>
+        {roundName(round.length)} · match {index / 2 + 1} of {round.length / 2}
+      </Text>
+      <Text style={styles.h1}>Which would you eat?</Text>
+      <DishCard dish={a} onPress={() => pick(a)} />
+      <View style={styles.vs}>
+        <Text style={styles.vsText}>VS</Text>
+      </View>
+      <DishCard dish={b} onPress={() => pick(b)} />
+    </ScrollView>
+  );
+}
+
+function DishCard({ dish, onPress }: { dish: Dish; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Choose ${dish.name}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.dish, { backgroundColor: dish.color, opacity: pressed ? 0.85 : 1 }]}>
+      <Text style={styles.dishName}>{dish.name}</Text>
+      <Text style={styles.dishNote}>Photo goes here</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 20, gap: 14, alignItems: 'center', maxWidth: 560, width: '100%', alignSelf: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', color: colors.accent },
+  h1: { fontSize: 28, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  h2: { fontSize: 24, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  dish: { alignSelf: 'stretch', height: 200, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  dishName: { color: '#FFFFFF', fontSize: 26, fontWeight: '700' },
+  dishNote: { color: '#FFFFFF', opacity: 0.85, fontSize: 12 },
+  vs: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.dark,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: -30,
+    zIndex: 1,
+    borderWidth: 3,
+    borderColor: colors.background,
+  },
+  vsText: { color: '#FFFFFF', fontWeight: '800' },
+  champ: { width: 220, height: 220, borderRadius: 110, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  champText: { color: '#FFFFFF', fontSize: 28, fontWeight: '700', textAlign: 'center' },
+});

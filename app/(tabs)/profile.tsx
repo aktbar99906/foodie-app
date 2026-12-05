@@ -4,21 +4,24 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Avatar, Button, Card, ScoreBadge, SectionTitle, text } from '@/components/ui';
 import { ME } from '@/src/data/sample';
 import { useStore } from '@/src/state/AppStore';
+import { useAuth } from '@/src/state/AuthStore';
 import { colors } from '@/src/theme';
 
 export default function ProfileScreen() {
   const { me, ratings, places, follows, games, resetAll } = useStore();
+  const { user, signOut } = useAuth();
+  const fullName = user ? `${user.name} ${user.surname}` : me.name;
   const mine = ratings.filter((r) => r.userId === ME);
   const myGames = games.filter((g) => g.creatorId === ME);
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       <View style={styles.head}>
-        <Avatar name={me.name} color={me.color} size={76} />
+        <Avatar name={fullName} color={me.color} size={76} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.name}>{me.name}</Text>
+          <Text style={styles.name}>{fullName}</Text>
           <Text style={text.meta}>
-            @{me.handle} · {me.city}
+            {user?.email ?? `@${me.handle}`} · {me.city}
           </Text>
           <Text style={[text.body, { marginTop: 4 }]}>{me.bio}</Text>
         </View>
@@ -59,7 +62,8 @@ export default function ProfileScreen() {
         </Card>
       ))}
 
-      <Button label="Reset sample data" variant="quiet" onPress={resetAll} style={{ marginTop: 16 }} />
+      <Button label="Sign out" variant="outline" onPress={signOut} style={{ marginTop: 16 }} />
+      <Button label="Reset sample data" variant="quiet" onPress={resetAll} />
     </ScrollView>
   );
 }

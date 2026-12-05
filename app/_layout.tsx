@@ -3,13 +3,10 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import { AppStoreProvider } from '@/src/state/AppStore';
+import { AuthProvider, useAuth } from '@/src/state/AuthStore';
 import { colors } from '@/src/theme';
 
 export { ErrorBoundary } from 'expo-router';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
 
 const theme = {
   ...DefaultTheme,
@@ -18,16 +15,35 @@ const theme = {
 
 export default function RootLayout() {
   return (
-    <AppStoreProvider>
-      <ThemeProvider value={theme}>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerTintColor: colors.accent, headerTitleStyle: { color: colors.text } }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="rate" options={{ presentation: 'modal', title: 'Rate a place' }} />
-          <Stack.Screen name="game/[id]" options={{ title: 'Play' }} />
-          <Stack.Screen name="create-game" options={{ presentation: 'modal', title: 'Create a game' }} />
-        </Stack>
-      </ThemeProvider>
-    </AppStoreProvider>
+    <AuthProvider>
+      <AppStoreProvider>
+        <ThemeProvider value={theme}>
+          <StatusBar style="dark" />
+          <RootStack />
+        </ThemeProvider>
+      </AppStoreProvider>
+    </AuthProvider>
+  );
+}
+
+function RootStack() {
+  const { ready, user } = useAuth();
+  if (!ready) return null;
+  const signedIn = !!user;
+
+  return (
+    <Stack screenOptions={{ headerTintColor: colors.accent, headerTitleStyle: { color: colors.text } }}>
+      {/* Signed out: welcome, register, sign in, forgot password */}
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      </Stack.Protected>
+      {/* Signed in: the app */}
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="rate" options={{ presentation: 'modal', title: 'Rate a place' }} />
+        <Stack.Screen name="game/[id]" options={{ title: 'Play' }} />
+        <Stack.Screen name="create-game" options={{ presentation: 'modal', title: 'Create a game' }} />
+      </Stack.Protected>
+    </Stack>
   );
 }

@@ -6,7 +6,9 @@ One codebase runs on **iPhone, Android and the desktop browser** (Expo + React N
 
 ## Status
 
-Phase 1 (this version): all four pages work with sample data. Ratings, follows and games you create are saved on the device.
+Phase 1 (this version): a welcome screen with Register and Sign in, then all four pages with sample data. Accounts, ratings, follows and games are saved on the device for now.
+
+Password rules: 8 to 18 characters, at least 1 capital letter and at least 1 symbol. Forgot password shows the reset flow; real reset emails start once Supabase Auth is connected.
 
 | Page | What works now |
 | --- | --- |
@@ -39,6 +41,7 @@ app/                 screens (Expo Router: each file is a page)
   game/[id].tsx      play a bracket game
   create-game.tsx    create a game
   rate.tsx           rate a place
+  (auth)/            welcome, register, sign in, forgot password
 components/          shared UI and the map (native and web versions)
 src/data/sample.ts   sample restaurants, users, ratings and games
 src/state/           app state, saved on the device

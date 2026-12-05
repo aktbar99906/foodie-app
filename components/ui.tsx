@@ -1,5 +1,5 @@
-import { ReactNode } from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { Pressable, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 
 import { colors, radius } from '@/src/theme';
 
@@ -102,4 +102,65 @@ const styles = StyleSheet.create({
   badge: { alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontWeight: '700' },
   section: { fontSize: 19, fontWeight: '700', color: colors.text, marginTop: 8 },
+});
+
+type FieldProps = {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder?: string;
+  secure?: boolean;
+  keyboardType?: 'default' | 'email-address';
+  autoComplete?: 'name' | 'family-name' | 'email' | 'password' | 'new-password' | 'off';
+  error?: string;
+};
+
+export function TextField({ label, value, onChangeText, placeholder, secure, keyboardType, autoComplete, error }: FieldProps) {
+  const [hidden, setHidden] = useState(true);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={fieldStyles.label}>{label}</Text>
+      <View style={[fieldStyles.box, !!error && { borderColor: '#B91C1C' }]}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#78716C"
+          secureTextEntry={secure && hidden}
+          keyboardType={keyboardType}
+          autoCapitalize={keyboardType === 'email-address' || secure ? 'none' : 'words'}
+          autoCorrect={false}
+          autoComplete={autoComplete}
+          accessibilityLabel={label}
+          style={fieldStyles.input}
+        />
+        {secure && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+            onPress={() => setHidden(!hidden)}
+            style={fieldStyles.toggle}>
+            <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 13 }}>{hidden ? 'Show' : 'Hide'}</Text>
+          </Pressable>
+        )}
+      </View>
+      {!!error && <Text style={fieldStyles.error}>{error}</Text>}
+    </View>
+  );
+}
+
+const fieldStyles = StyleSheet.create({
+  label: { fontSize: 14, fontWeight: '700', color: colors.text },
+  box: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.surface,
+  },
+  input: { flex: 1, height: '100%', paddingHorizontal: 12, fontSize: 15, color: colors.text },
+  toggle: { height: 44, paddingHorizontal: 12, justifyContent: 'center' },
+  error: { color: '#B91C1C', fontSize: 13 },
 });

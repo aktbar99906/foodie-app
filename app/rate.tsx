@@ -3,91 +3,224 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, text } from '@/components/ui';
+import { PRICE_LEVELS, priceLabel, PriceLevel } from '@/src/currency';
+import { ME } from '@/src/data/sample';
 import { useStore } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
+// The questionnaire, one question group per step.
+const STEPS = ['Overall rating', 'Location', 'Value for money', 'Details'] as const;
+
 export default function RateScreen() {
-  const { places, rate } = useStore();
+  const { places, ratings, rate } = useStore();
+  const [step, setStep] = useState(0);
   const [query, setQuery] = useState('');
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [score, setScore] = useState(8);
+  const [location, setLocation] = useState(8);
+  const [value, setValue] = useState(8);
+  const [playground, setPlayground] = useState<boolean | null>(null);
+  const [parking, setParking] = useState<boolean | null>(null);
+  const [priceLevel, setPriceLevel] = useState<PriceLevel | null>(null);
   const [review, setReview] = useState('');
 
   // Phase 2: this search calls Google Places so any restaurant in the world can be rated.
   const matches = places.filter((p) => `${p.name} ${p.area} ${p.cuisine}`.toLowerCase().includes(query.toLowerCase()));
   const chosen = places.find((p) => p.id === placeId);
 
+  // Picking a place I already rated fills in my earlier answers, so I can update them.
+  const choose = (id: string) => {
+    setPlaceId(id);
+    const old = ratings.find((r) => r.placeId === id && r.userId === ME);
+    if (!old) return;
+    setScore(old.score);
+    setReview(old.review);
+    if (old.details) {
+      setLocation(old.details.location);
+      setValue(old.details.value);
+      setPlayground(old.details.playground);
+      setParking(old.details.parking);
+      setPriceLevel(old.details.priceLevel);
+    }
+  };
+
+  const detailsDone = playground !== null && parking !== null && priceLevel !== null;
+  const last = step === STEPS.length - 1;
+
   const save = () => {
-    if (!placeId) return;
-    rate(placeId, score, review.trim());
+    if (!placeId || playground === null || parking === null || priceLevel === null) return;
+    rate(placeId, score, review.trim(), { location, value, playground, parking, priceLevel });
     router.back();
   };
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      <Text style={styles.label}>Restaurant</Text>
-      {chosen ? (
-        <View style={styles.chosen}>
-          <View style={{ flex: 1 }}>
-            <Text style={text.title}>{chosen.name}</Text>
-            <Text style={text.meta}>
-              {chosen.area} · {chosen.cuisine}
-            </Text>
-          </View>
-          <Button label="Change" variant="quiet" onPress={() => setPlaceId(null)} />
-        </View>
-      ) : (
+      <View style={styles.progress}>
+        {STEPS.map((s, i) => (
+          <View key={s} style={[styles.bar, i <= step && { backgroundColor: colors.accent }]} />
+        ))}
+      </View>
+      <Text style={text.meta}>
+        Step {step + 1} of {STEPS.length} · {STEPS[step]}
+      </Text>
+
+      {chosen && step > 0 && (
+        <Text style={text.title}>
+          {chosen.name} <Text style={text.meta}>· {chosen.area}</Text>
+        </Text>
+      )}
+
+      {step === 0 && (
         <>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search restaurants"
-            placeholderTextColor="#78716C"
-            style={styles.input}
-            accessibilityLabel="Search restaurants"
-          />
-          {matches.map((p) => (
-            <Pressable key={p.id} accessibilityRole="button" onPress={() => setPlaceId(p.id)} style={styles.result}>
-              <Text style={text.title}>{p.name}</Text>
-              <Text style={text.meta}>
-                {p.area} · {p.cuisine}
-              </Text>
-            </Pressable>
-          ))}
+          <Text style={styles.label}>Restaurant</Text>
+          {chosen ? (
+            <View style={styles.chosen}>
+              <View style={{ flex: 1 }}>
+                <Text style={text.title}>{chosen.name}</Text>
+                <Text style={text.meta}>
+                  {chosen.area} · {chosen.cuisine}
+                </Text>
+              </View>
+              <Button label="Change" variant="quiet" onPress={() => setPlaceId(null)} />
+            </View>
+          ) : (
+            <>
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search restaurants"
+                placeholderTextColor="#78716C"
+                style={styles.input}
+                accessibilityLabel="Search restaurants"
+              />
+              {matches.map((p) => (
+                <Pressable key={p.id} accessibilityRole="button" onPress={() => choose(p.id)} style={styles.result}>
+                  <Text style={text.title}>{p.name}</Text>
+                  <Text style={text.meta}>
+                    {p.area} · {p.cuisine}
+                  </Text>
+                </Pressable>
+              ))}
+            </>
+          )}
+          <ScorePicker label="How would you rate it overall?" value={score} onChange={setScore} />
         </>
       )}
 
-      <Text style={styles.label}>Your score: {score} / 10</Text>
+      {step === 1 && (
+        <ScorePicker label="How good is the location?" hint="Easy to reach, nice area, view." value={location} onChange={setLocation} />
+      )}
+
+      {step === 2 && (
+        <ScorePicker
+          label="Is it worth the money?"
+          hint="Cost and performance: what you get for what you pay."
+          value={value}
+          onChange={setValue}
+        />
+      )}
+
+      {step === 3 && chosen && (
+        <>
+          <Choice
+            label="Price level"
+            options={PRICE_LEVELS.map((l) => ({ label: priceLabel(l, chosen.country), value: l }))}
+            value={priceLevel}
+            onChange={setPriceLevel}
+          />
+          <Choice label="Children's playground" options={YES_NO} value={playground} onChange={setPlayground} />
+          <Choice label="Parking available" options={YES_NO} value={parking} onChange={setParking} />
+
+          <Text style={styles.label}>Short review</Text>
+          <TextInput
+            value={review}
+            onChangeText={setReview}
+            placeholder="What should people order?"
+            placeholderTextColor="#78716C"
+            style={[styles.input, { height: 90, paddingTop: 10, textAlignVertical: 'top' }]}
+            multiline
+            accessibilityLabel="Short review"
+          />
+        </>
+      )}
+
+      <View style={styles.nav}>
+        {step > 0 && <Button label="Back" variant="outline" onPress={() => setStep(step - 1)} style={{ flex: 1 }} />}
+        {last ? (
+          <Button label="Save rating" onPress={save} disabled={!detailsDone} style={{ flex: 1 }} />
+        ) : (
+          <Button label="Next" onPress={() => setStep(step + 1)} disabled={!placeId} style={{ flex: 1 }} />
+        )}
+      </View>
+      {last && !detailsDone && <Text style={[text.meta, { textAlign: 'center' }]}>Answer price, playground and parking to save.</Text>}
+    </ScrollView>
+  );
+}
+
+const YES_NO = [
+  { label: 'Yes', value: true },
+  { label: 'No', value: false },
+];
+
+function ScorePicker({ label, hint, value, onChange }: { label: string; hint?: string; value: number; onChange: (n: number) => void }) {
+  return (
+    <>
+      <Text style={styles.label}>
+        {label} {value} / 10
+      </Text>
+      {hint && <Text style={text.meta}>{hint}</Text>}
       <View style={styles.scores}>
         {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
           <Pressable
             key={n}
             accessibilityRole="button"
-            accessibilityState={{ selected: score === n }}
-            onPress={() => setScore(n)}
-            style={[styles.score, score === n && { backgroundColor: colors.accent, borderColor: colors.accent }]}>
-            <Text style={{ fontWeight: '700', color: score === n ? '#FFFFFF' : colors.text }}>{n}</Text>
+            accessibilityLabel={`${n} out of 10`}
+            accessibilityState={{ selected: value === n }}
+            onPress={() => onChange(n)}
+            style={[styles.score, value === n && styles.on]}>
+            <Text style={{ fontWeight: '700', color: value === n ? '#FFFFFF' : colors.text }}>{n}</Text>
           </Pressable>
         ))}
       </View>
+    </>
+  );
+}
 
-      <Text style={styles.label}>Short review</Text>
-      <TextInput
-        value={review}
-        onChangeText={setReview}
-        placeholder="What should people order?"
-        placeholderTextColor="#78716C"
-        style={[styles.input, { height: 90, paddingTop: 10, textAlignVertical: 'top' }]}
-        multiline
-        accessibilityLabel="Short review"
-      />
-      <Button label="Save rating" onPress={save} disabled={!placeId} />
-    </ScrollView>
+function Choice<T>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { label: string; value: T }[];
+  value: T | null;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.scores}>
+        {options.map((o) => (
+          <Pressable
+            key={o.label}
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${o.label}`}
+            accessibilityState={{ selected: value === o.value }}
+            onPress={() => onChange(o.value)}
+            style={[styles.option, value === o.value && styles.on]}>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: value === o.value ? '#FFFFFF' : colors.text }}>{o.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  progress: { flexDirection: 'row', gap: 6 },
+  bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
   label: { fontSize: 14, fontWeight: '700', color: colors.text, marginTop: 6 },
   input: {
     height: 46,
@@ -120,4 +253,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  option: {
+    minWidth: 72,
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  on: { backgroundColor: colors.accent, borderColor: colors.accent },
+  nav: { flexDirection: 'row', gap: 10, marginTop: 12 },
 });

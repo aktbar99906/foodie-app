@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import PlacesMap from '@/components/PlacesMap';
 import type { MapPin } from '@/components/PlacesMap.types';
+import { RatingDetailsView } from '@/components/RatingDetailsView';
 import { Button, Card, Chip, ScoreBadge, text } from '@/components/ui';
 import { ME } from '@/src/data/sample';
 import { useStore } from '@/src/state/AppStore';
@@ -85,6 +86,7 @@ export default function HomeScreen() {
             <Text style={[text.body, { marginTop: 6 }]}>
               {who}: “{selectedRating.review}”
             </Text>
+            <RatingDetailsView details={selectedRating.details} country={selectedPlace.country} />
           </View>
         </Card>
       ) : (

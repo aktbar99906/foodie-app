@@ -11,6 +11,7 @@ import {
   Place,
   places as samplePlaces,
   Rating,
+  RatingDetails,
   User,
   users as sampleUsers,
 } from '../data/sample';
@@ -31,7 +32,7 @@ type Store = Saved & {
   users: User[];
   places: Place[];
   ready: boolean;
-  rate: (placeId: string, score: number, review: string) => void;
+  rate: (placeId: string, score: number, review: string, details: RatingDetails) => void;
   toggleFollow: (userId: string) => void;
   createGame: (title: string, dishes: Dish[]) => Game;
   recordWin: (gameId: string, dishName: string) => void;
@@ -59,7 +60,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
   }, [state, ready]);
 
-  const rate = useCallback((placeId: string, score: number, review: string) => {
+  const rate = useCallback((placeId: string, score: number, review: string, details: RatingDetails) => {
     setState((s) => {
       const others = s.ratings.filter((r) => !(r.placeId === placeId && r.userId === ME));
       const rating: Rating = {
@@ -69,6 +70,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         score,
         review,
         createdAt: new Date().toISOString().slice(0, 10),
+        details,
       };
       return { ...s, ratings: [rating, ...others] };
     });

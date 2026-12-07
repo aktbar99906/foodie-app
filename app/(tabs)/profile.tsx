@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { RatingDetailsView } from '@/components/RatingDetailsView';
 import { Avatar, Button, Card, ScoreBadge, SectionTitle, text } from '@/components/ui';
 import { ME } from '@/src/data/sample';
 import { useStore } from '@/src/state/AppStore';
@@ -48,6 +49,7 @@ export default function ProfileScreen() {
                 {p?.area} · {r.createdAt}
                 {r.review ? ` · “${r.review}”` : ''}
               </Text>
+              <RatingDetailsView details={r.details} country={p?.country} />
             </View>
           </View>
         );

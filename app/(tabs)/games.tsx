@@ -1,15 +1,44 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, text } from '@/components/ui';
-import { useStore } from '@/src/state/AppStore';
+import { Button, Card, SectionTitle, text } from '@/components/ui';
+import { ME } from '@/src/data/sample';
+import { useStore, voteWinner } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
 export default function GamesScreen() {
-  const { games, users } = useStore();
+  const { games, users, votes, places } = useStore();
+  const myVotes = votes.filter((v) => v.memberIds.includes(ME));
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+      <Card style={styles.groupCard}>
+        <Text style={styles.groupTitle}>Group vote</Text>
+        <Text style={[text.body, { color: '#FFFFFF' }]}>
+          Can&apos;t agree where to eat? Pick 3 to 5 places, your friends vote, the winner opens on the map.
+        </Text>
+        <Button label="Start a group vote" variant="outline" onPress={() => router.push('/create-vote')} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
+      </Card>
+      {myVotes.map((v) => {
+        const voted = Object.keys(v.votes).length;
+        const done = v.closed || v.memberIds.every((m) => v.votes[m]);
+        const winner = done ? places.find((p) => p.id === voteWinner(v)) : undefined;
+        return (
+          <Card key={v.id} style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={text.title}>{v.title}</Text>
+              <Text style={text.meta}>
+                {winner
+                  ? `Winner: ${winner.name}`
+                  : `${voted} of ${v.memberIds.length} voted${v.votes[ME] ? '' : ' · your vote is missing'}`}
+              </Text>
+            </View>
+            <Button label={done ? 'Result' : 'Vote'} variant="outline" onPress={() => router.push(`/vote/${v.id}`)} />
+          </Card>
+        );
+      })}
+
+      <SectionTitle>Food games</SectionTitle>
       <View style={styles.header}>
         <Text style={[text.body, { color: colors.muted, flex: 1 }]}>
           Two dishes, one choice. The winner moves on until one is left.
@@ -41,6 +70,8 @@ export default function GamesScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  groupCard: { backgroundColor: colors.friend, borderColor: colors.friend, gap: 4 },
+  groupTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '800' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 64, height: 64, borderRadius: 12, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap' },

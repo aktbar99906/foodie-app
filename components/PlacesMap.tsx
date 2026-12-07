@@ -1,20 +1,61 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/src/theme';
-import type { PlacesMapProps } from './PlacesMap.types';
+import type { LatLng, PlacesMapProps } from './PlacesMap.types';
 
 // Desktop browser: a simple map preview that places pins by their coordinates.
 // A real web map (Google Maps JavaScript API) comes with the backend in phase 2.
 const BOUNDS = { north: 41.05, south: 40.975, west: 28.96, east: 29.04 };
 
-export default function PlacesMap({ pins, selectedId, onSelect }: PlacesMapProps) {
+type Bounds = typeof BOUNDS;
+
+// A route zooms in on its own stops, with some room around them.
+function fit(points: LatLng[]): Bounds {
+  const lats = points.map((p) => p.latitude);
+  const lngs = points.map((p) => p.longitude);
+  const latPad = Math.max((Math.max(...lats) - Math.min(...lats)) * 0.3, 0.004);
+  const lngPad = Math.max((Math.max(...lngs) - Math.min(...lngs)) * 0.3, 0.004);
+  return {
+    north: Math.max(...lats) + latPad,
+    south: Math.min(...lats) - latPad,
+    west: Math.min(...lngs) - lngPad,
+    east: Math.max(...lngs) + lngPad,
+  };
+}
+
+export default function PlacesMap({ pins, selectedId, onSelect, path }: PlacesMapProps) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const b = path && path.length > 1 ? fit(path) : BOUNDS;
+  const x = (longitude: number) => (longitude - b.west) / (b.east - b.west);
+  const y = (latitude: number) => (b.north - latitude) / (b.north - b.south);
+  const segments =
+    path && size.width > 0
+      ? path.slice(1).map((b, i) => {
+          const a = path[i];
+          const x1 = x(a.longitude) * size.width;
+          const y1 = y(a.latitude) * size.height;
+          const x2 = x(b.longitude) * size.width;
+          const y2 = y(b.latitude) * size.height;
+          const length = Math.hypot(x2 - x1, y2 - y1);
+          const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+          return { key: i, left: (x1 + x2) / 2 - length / 2, top: (y1 + y2) / 2 - 2, length, angle };
+        })
+      : [];
+
   return (
-    <View style={styles.wrap}>
-      <View style={styles.water} />
+    <View style={styles.wrap} onLayout={(e) => setSize(e.nativeEvent.layout)}>
+      {!path && <View style={styles.water} />}
       <Text style={styles.note}>Map preview. The full map shows on phones.</Text>
+      {segments.map((s) => (
+        <View
+          key={s.key}
+          style={[styles.line, { left: s.left, top: s.top, width: s.length, transform: [{ rotate: `${s.angle}deg` }] }]}
+        />
+      ))}
       {pins.map((p) => {
-        const left = ((p.longitude - BOUNDS.west) / (BOUNDS.east - BOUNDS.west)) * 100;
-        const top = ((BOUNDS.north - p.latitude) / (BOUNDS.north - BOUNDS.south)) * 100;
+        const left = x(p.longitude) * 100;
+        const top = y(p.latitude) * 100;
         return (
           <Pressable
             key={p.id}
@@ -23,7 +64,7 @@ export default function PlacesMap({ pins, selectedId, onSelect }: PlacesMapProps
             onPress={() => onSelect(p.id)}
             style={[
               styles.pin,
-              { left: `${left}%`, top: `${top}%`, backgroundColor: p.mine ? colors.accent : colors.friend },
+              { left: `${left}%`, top: `${top}%`, backgroundColor: p.color ?? (p.mine ? colors.accent : colors.friend) },
               p.id === selectedId && styles.selected,
             ]}>
             <Text style={styles.pinText}>{p.score}</Text>
@@ -59,6 +100,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  line: { position: 'absolute', height: 4, borderRadius: 2, backgroundColor: colors.dark, opacity: 0.7 },
   selected: { borderColor: colors.dark, borderWidth: 3 },
   pinText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
 });

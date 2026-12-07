@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import type { MapPin } from '@/components/PlacesMap.types';
 import { RatingDetailsView } from '@/components/RatingDetailsView';
 import { Button, Card, Chip, ScoreBadge, text } from '@/components/ui';
 import { ME } from '@/src/data/sample';
+import { meetsAll, Need, NEEDS, placeNeeds } from '@/src/logic/filters';
 import { useStore } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
@@ -14,14 +15,32 @@ type Filter = 'everyone' | 'me' | 'friends';
 
 export default function HomeScreen() {
   const { ratings, places, follows, users } = useStore();
+  // ?place=p4 opens the map on one place, e.g. the winner of a group vote.
+  const { place: focusId } = useLocalSearchParams<{ place?: string }>();
   const [filter, setFilter] = useState<Filter>('everyone');
+  const [needs, setNeeds] = useState<Need[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // When a new place is passed in, select it and clear the filters so it is visible.
+  const [shownFocus, setShownFocus] = useState<string | undefined>(undefined);
+  if (focusId !== shownFocus) {
+    setShownFocus(focusId);
+    if (focusId) {
+      setSelectedId(focusId);
+      setNeeds([]);
+    }
+  }
+
+  const needsByPlace = useMemo(() => placeNeeds(ratings), [ratings]);
+  const toggleNeed = (n: Need) => setNeeds((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
 
   // One pin per place: my rating wins, otherwise the latest friend's rating.
   const pins = useMemo(() => {
     const visible = ratings.filter((r) => {
+      if (!meetsAll(needsByPlace, r.placeId, needs)) return false;
       const mine = r.userId === ME;
       const friend = follows.includes(r.userId);
+      if (r.placeId === focusId && !mine && !friend) return true; // a group pick nobody I follow rated
       if (filter === 'me') return mine;
       if (filter === 'friends') return friend;
       return mine || friend;
@@ -45,7 +64,7 @@ export default function HomeScreen() {
       };
       return [pin];
     });
-  }, [ratings, places, follows, filter]);
+  }, [ratings, places, follows, filter, needs, needsByPlace, focusId]);
 
   const selectedPin = pins.find((p) => p.id === selectedId);
   const selectedRating = selectedPin ? ratings.find((r) => r.id === selectedPin.ratingId) : undefined;
@@ -65,6 +84,11 @@ export default function HomeScreen() {
           <Chip label="Friends" active={filter === 'friends'} onPress={() => setFilter('friends')} />
         </View>
         <Button label="+ Rate" onPress={() => router.push('/rate')} />
+      </View>
+      <View style={[styles.chips, { flexWrap: 'wrap' }]}>
+        {NEEDS.map((n) => (
+          <Chip key={n.id} label={n.label} active={needs.includes(n.id)} onPress={() => toggleNeed(n.id)} />
+        ))}
       </View>
 
       <View style={styles.mapBox}>
@@ -90,7 +114,7 @@ export default function HomeScreen() {
           </View>
         </Card>
       ) : (
-        <Text style={styles.hint}>Tap a pin to see the rating.</Text>
+        <Text style={styles.hint}>{pins.length === 0 ? 'No places match these filters yet.' : 'Tap a pin to see the rating.'}</Text>
       )}
     </View>
   );

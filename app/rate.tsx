@@ -22,6 +22,8 @@ export default function RateScreen() {
   const [playground, setPlayground] = useState<boolean | null>(null);
   const [parking, setParking] = useState<boolean | null>(null);
   const [priceLevel, setPriceLevel] = useState<PriceLevel | null>(null);
+  const [vegan, setVegan] = useState<boolean | null>(null);
+  const [glutenFree, setGlutenFree] = useState<boolean | null>(null);
   const [review, setReview] = useState('');
 
   // Phase 2: this search calls Google Places so any restaurant in the world can be rated.
@@ -41,15 +43,17 @@ export default function RateScreen() {
       setPlayground(old.details.playground);
       setParking(old.details.parking);
       setPriceLevel(old.details.priceLevel);
+      setVegan(old.details.vegan ?? null);
+      setGlutenFree(old.details.glutenFree ?? null);
     }
   };
 
-  const detailsDone = playground !== null && parking !== null && priceLevel !== null;
+  const detailsDone = playground !== null && parking !== null && priceLevel !== null && vegan !== null && glutenFree !== null;
   const last = step === STEPS.length - 1;
 
   const save = () => {
-    if (!placeId || playground === null || parking === null || priceLevel === null) return;
-    rate(placeId, score, review.trim(), { location, value, playground, parking, priceLevel });
+    if (!placeId || playground === null || parking === null || priceLevel === null || vegan === null || glutenFree === null) return;
+    rate(placeId, score, review.trim(), { location, value, playground, parking, priceLevel, vegan, glutenFree });
     router.back();
   };
 
@@ -130,6 +134,8 @@ export default function RateScreen() {
           />
           <Choice label="Children's playground" options={YES_NO} value={playground} onChange={setPlayground} />
           <Choice label="Parking available" options={YES_NO} value={parking} onChange={setParking} />
+          <Choice label="Vegan options" options={YES_NO} value={vegan} onChange={setVegan} />
+          <Choice label="Gluten-free options" options={YES_NO} value={glutenFree} onChange={setGlutenFree} />
 
           <Text style={styles.label}>Short review</Text>
           <TextInput
@@ -152,7 +158,7 @@ export default function RateScreen() {
           <Button label="Next" onPress={() => setStep(step + 1)} disabled={!placeId} style={{ flex: 1 }} />
         )}
       </View>
-      {last && !detailsDone && <Text style={[text.meta, { textAlign: 'center' }]}>Answer price, playground and parking to save.</Text>}
+      {last && !detailsDone && <Text style={[text.meta, { textAlign: 'center' }]}>Answer every question above to save.</Text>}
     </ScrollView>
   );
 }

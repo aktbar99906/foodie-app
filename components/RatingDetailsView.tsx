@@ -13,6 +13,8 @@ export function RatingDetailsView({ details, country }: { details?: RatingDetail
     priceLabel(details.priceLevel, country),
     `Playground: ${details.playground ? 'Yes' : 'No'}`,
     `Parking: ${details.parking ? 'Yes' : 'No'}`,
+    ...(details.vegan !== undefined ? [`Vegan: ${details.vegan ? 'Yes' : 'No'}`] : []),
+    ...(details.glutenFree !== undefined ? [`Gluten-free: ${details.glutenFree ? 'Yes' : 'No'}`] : []),
   ];
   return (
     <View style={styles.row}>

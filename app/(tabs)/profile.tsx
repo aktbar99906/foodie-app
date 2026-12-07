@@ -10,7 +10,8 @@ import { colors } from '@/src/theme';
 import { APP_VERSION } from '@/src/version';
 
 export default function ProfileScreen() {
-  const { me, ratings, places, follows, games, resetAll } = useStore();
+  const { me, ratings, places, follows, games, routes, savedRoutes, resetAll } = useStore();
+  const myRoutes = routes.filter((r) => r.creatorId === ME || savedRoutes.includes(r.id));
   const { user, signOut } = useAuth();
   const fullName = user ? `${user.name} ${user.surname}` : me.name;
   const mine = ratings.filter((r) => r.userId === ME);
@@ -63,6 +64,20 @@ export default function ProfileScreen() {
             <Text style={text.meta}>{g.dishes.length} dishes</Text>
           </View>
           <Button label="Play" variant="outline" onPress={() => router.push(`/game/${g.id}`)} />
+        </Card>
+      ))}
+
+      <SectionTitle>My routes</SectionTitle>
+      {myRoutes.length === 0 && <Text style={text.meta}>Make or save a route from Explore.</Text>}
+      {myRoutes.map((r) => (
+        <Card key={r.id} style={styles.game}>
+          <View style={{ flex: 1 }}>
+            <Text style={text.title}>{r.title}</Text>
+            <Text style={text.meta}>
+              {r.placeIds.length} stops · {r.creatorId === ME ? 'made by you' : 'saved'}
+            </Text>
+          </View>
+          <Button label="Open" variant="outline" onPress={() => router.push(`/route/${r.id}`)} />
         </Card>
       ))}
 

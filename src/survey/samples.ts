@@ -4,36 +4,30 @@ import type { SurveyAnswers } from './questions';
 export const sampleSurveys: Record<string, SurveyAnswers> = {
   // Elif: desserts and meze
   u1: {
-    c_meze: 'love', c_dessert: 'love', c_fish: 'like', c_grill: 'like', c_breakfast: 'like', c_vegan: 'like', c_coffee: 'love',
-    c_street: 'no', c_burger: 'no', c_fine: 'like', c_lokanta: 'like',
-    s_spice: 2, s_sweet: 5, s_adventure: 3, s_portion: 1, s_tradition: 4,
-    p_doner: 'b', p_baklava: 'a', p_tea: 'b', p_fish: 'a', p_meze: 'a', p_street: 'b', p_view: 'a',
-    d_diet: 'all', d_alcohol: 'likes', d_gluten: 'no', h_budget: '3', h_when: ['dinner'], h_with: ['friends', 'date'],
-    v_atmosphere: ['view', 'cozy'], v_priority: 'atmosphere',
+    spice: '1', breakfast: 'serpme', priority: 'atmosphere', offal: '0', seafood: '2', favDish: 'Levrek', dessertType: 'other',
+    favDessert: 'Künefe', newOrKnown: 'new', doneness: '2', lokantaOrFine: 'fine', street: '0', budget: '3',
+    portionOrPlating: 'plating', garlicOnion: '1', mezeOrMain: 'meze', drink: 'turkish', midnight: 'sweet', asian: 'sushi',
+    homeOrChef: 'chef', distance: '3',
   },
   // Can: kebab and street food
   u2: {
-    c_grill: 'love', c_street: 'love', c_pide: 'love', c_lokanta: 'love', c_meze: 'like', c_dessert: 'like', c_burger: 'like',
-    c_vegan: 'no', c_fine: 'no', c_asian: 'no',
-    s_spice: 5, s_sweet: 2, s_adventure: 5, s_portion: 5, s_tradition: 1,
-    p_doner: 'a', p_baklava: 'b', p_tea: 'a', p_fish: 'b', p_meze: 'b', p_street: 'a', p_ayran: 'b', p_view: 'b',
-    d_diet: 'all', d_halal: 'yes', d_alcohol: 'any', h_budget: '1', h_when: ['lunch', 'late'], h_with: ['friends', 'solo'],
-    v_atmosphere: ['lively'], v_priority: 'taste', v_wait: 'yes',
+    spice: '3', breakfast: 'tek', priority: 'taste', offal: '2', seafood: '1', favDish: 'Adana kebap', dessertType: 'other',
+    favDessert: 'Katmer', newOrKnown: 'known', doneness: '2', lokantaOrFine: 'lokanta', street: '2', budget: '1',
+    portionOrPlating: 'portion', garlicOnion: '2', mezeOrMain: 'main', drink: 'tea', midnight: 'kokorec', asian: 'none',
+    homeOrChef: 'home', distance: '4',
   },
   // Deniz: fish
   u3: {
-    c_fish: 'love', c_meze: 'love', c_lokanta: 'like', c_breakfast: 'like', c_dessert: 'like', c_italian: 'like', c_grill: 'no',
-    s_spice: 3, s_sweet: 3, s_adventure: 3, s_portion: 2, s_tradition: 2,
-    p_baklava: 'a', p_tea: 'a', p_fish: 'a', p_meze: 'a', p_view: 'a',
-    d_diet: 'pescatarian', d_alcohol: 'likes', h_budget: '3', h_when: ['dinner'], h_with: ['friends', 'family'],
-    v_atmosphere: ['view', 'outdoor'], v_priority: 'taste',
+    spice: '2', breakfast: 'serpme', priority: 'taste', offal: '1', seafood: '2', favDish: 'Hamsi tava', dessertType: 'milk',
+    favDessert: 'Kazandibi', newOrKnown: 'new', doneness: '1', lokantaOrFine: 'both', street: '1', budget: '2',
+    portionOrPlating: 'portion', garlicOnion: '2', mezeOrMain: 'meze', drink: 'tea', midnight: 'soup', asian: 'ramen',
+    homeOrChef: 'home', distance: '3',
   },
   // Zeynep: breakfast
   u4: {
-    c_breakfast: 'love', c_bakery: 'love', c_coffee: 'love', c_vegan: 'like', c_dessert: 'like', c_lokanta: 'like', c_grill: 'like',
-    s_spice: 2, s_sweet: 4, s_adventure: 2, s_portion: 3, s_tradition: 3,
-    p_tea: 'a', p_simit: 'a', p_menemen: 'b', p_baklava: 'a', p_view: 'b',
-    d_diet: 'vegetarian', d_alcohol: 'avoid', d_gluten: 'no', h_budget: '2', h_when: ['breakfast', 'lunch'], h_with: ['family', 'friends'],
-    v_atmosphere: ['cozy', 'outdoor', 'historic'], v_priority: 'atmosphere', v_wait: 'short',
+    spice: '1', breakfast: 'serpme', priority: 'atmosphere', offal: '0', seafood: '1', favDish: 'Menemen', dessertType: 'milk',
+    favDessert: 'Sütlaç', newOrKnown: 'known', doneness: 'none', lokantaOrFine: 'lokanta', street: '1', budget: '2',
+    portionOrPlating: 'plating', garlicOnion: '1', mezeOrMain: 'main', drink: 'filter', midnight: 'toast', asian: 'thai',
+    homeOrChef: 'home', distance: '2',
   },
 };

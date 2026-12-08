@@ -6,7 +6,7 @@ import { RatingDetailsView } from '@/components/RatingDetailsView';
 import { Avatar, Button, Card, ScoreBadge, SectionTitle, text } from '@/components/ui';
 import { ME } from '@/src/data/sample';
 import { useStore } from '@/src/state/AppStore';
-import { ALL_QUESTIONS, progress } from '@/src/survey/questions';
+import { CUISINE_LABEL, cuisineFeelings, progress } from '@/src/survey/questions';
 import { useAuth } from '@/src/state/AuthStore';
 import { colors } from '@/src/theme';
 import { APP_VERSION } from '@/src/version';
@@ -20,9 +20,13 @@ export default function ProfileScreen() {
   const myGames = games.filter((g) => g.creatorId === ME);
   const mySurvey = surveys[ME] ?? {};
   const survey = progress(mySurvey);
-  const loves = ALL_QUESTIONS.filter((q) => q.type === 'cuisine' && mySurvey[q.id] === 'love')
-    .map((q) => q.label.replace(/ \(.*\)$/, ''))
-    .slice(0, 4);
+  const feelings = cuisineFeelings(mySurvey);
+  const loves = [
+    ...(typeof mySurvey.favDish === 'string' && mySurvey.favDish ? [mySurvey.favDish] : []),
+    ...Object.keys(feelings)
+      .filter((k) => feelings[k] === 'love')
+      .map((k) => CUISINE_LABEL[k].charAt(0).toUpperCase() + CUISINE_LABEL[k].slice(1)),
+  ].slice(0, 4);
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
@@ -72,7 +76,7 @@ export default function ProfileScreen() {
         </View>
         <Button
           label={survey.done === 0 ? 'Start the taste survey' : survey.percent === 100 ? 'Edit my answers' : 'Continue the survey'}
-          onPress={() => router.push(survey.percent === 100 ? { pathname: '/taste-survey', params: { section: 'cuisines' } } : '/taste-survey')}
+          onPress={() => router.push(survey.percent === 100 ? { pathname: '/taste-survey', params: { from: 'start' } } : '/taste-survey')}
         />
       </Card>
 

@@ -1,258 +1,291 @@
-// The taste survey on the Profile page. Not asked at sign-up: people fill it in when they
-// want, it saves as they go, and the answers feed taste twins and "Picked for you".
+// The taste survey on the Profile page, one question per screen. Not asked at sign-up:
+// people answer when they want, every answer saves right away, and the answers feed
+// taste twins and "Picked for you". Questions are the owner's, in English for a global app.
 
 export type Option = { value: string; label: string };
 
 export type Question =
-  | { id: string; type: 'cuisine'; label: string; match: RegExp }
-  | { id: string; type: 'single'; label: string; hint?: string; options: Option[] }
-  | { id: string; type: 'multi'; label: string; hint?: string; options: Option[] }
-  | { id: string; type: 'scale'; label: string; low: string; high: string }
-  | { id: string; type: 'pair'; label: string; a: Option; b: Option };
-
-export type Section = { id: string; title: string; intro: string; questions: Question[] };
+  | {
+      id: string;
+      type: 'single';
+      label: string;
+      short: string; // English name for match reasons, e.g. "spice"
+      options: Option[];
+      ordered?: boolean; // options run from one end to the other, so neighbours are close
+    }
+  | { id: string; type: 'text'; label: string; short: string; placeholder: string };
 
 export type Answer = string | string[] | number;
 export type SurveyAnswers = Record<string, Answer>;
 
 const o = (value: string, label: string): Option => ({ value, label });
-const cuisine = (id: string, label: string, match: RegExp): Question => ({ id: `c_${id}`, type: 'cuisine', label, match });
-const pair = (id: string, a: string, b: string): Question => ({
-  id: `p_${id}`,
-  type: 'pair',
-  label: `${a} or ${b}?`,
-  a: o('a', a),
-  b: o('b', b),
-});
 
-export const CUISINE_LEVELS: Option[] = [o('love', 'Love it'), o('like', 'Like it'), o('no', 'Not for me')];
-
-export const SECTIONS: Section[] = [
+export const QUESTIONS: Question[] = [
   {
-    id: 'cuisines',
-    title: 'What you love to eat',
-    intro: 'Tell us how you feel about each kind of food.',
-    questions: [
-      cuisine('lokanta', 'Turkish home cooking (lokanta)', /lokanta|anatolian|ottoman|turkish/i),
-      cuisine('grill', 'Kebab and grill', /kebab|döner|büryan|köfte|grill|ocak/i),
-      cuisine('meze', 'Meze and rakı tables', /meze|meyhane/i),
-      cuisine('fish', 'Fish and seafood', /fish|balık|seafood/i),
-      cuisine('breakfast', 'Breakfast spreads', /breakfast|kahvalt/i),
-      cuisine('street', 'Street food (kokoreç, midye, dürüm)', /street|kokoreç|midye/i),
-      cuisine('pide', 'Pide and lahmacun', /pide|lahmacun/i),
-      cuisine('dessert', 'Desserts and baklava', /dessert|baklava|boza|pastane/i),
-      cuisine('bakery', 'Bakeries and simit', /bakery|fırın|simit/i),
-      cuisine('coffee', 'Coffee and cafés', /coffee|cafe|kahve/i),
-      cuisine('italian', 'Italian and pizza', /italian|pizza|pasta/i),
-      cuisine('asian', 'Asian (sushi, ramen, Thai)', /asian|sushi|ramen|thai|chinese|japanese/i),
-      cuisine('burger', 'Burgers', /burger/i),
-      cuisine('vegan', 'Vegan and plant-based', /vegan|vegetarian/i),
-      cuisine('fine', 'Fine dining and tasting menus', /fine|tasting|modern/i),
-      cuisine('pilav', 'Pilav and rice dishes', /pilav|rice/i),
+    id: 'spice',
+    type: 'single',
+    label: 'How much heat can you handle?',
+    short: 'spice',
+    ordered: true,
+    options: [o('0', 'None at all'), o('1', 'A little'), o('2', 'Medium'), o('3', 'Set my mouth on fire')],
+  },
+  {
+    id: 'breakfast',
+    type: 'single',
+    label: 'Breakfast: a big spread of small plates, or one plate?',
+    short: 'breakfast',
+    options: [o('serpme', 'A big spread to share'), o('tek', 'One plate for me')],
+  },
+  {
+    id: 'priority',
+    type: 'single',
+    label: 'What matters most to you in a place?',
+    short: 'what matters most',
+    options: [o('taste', 'Taste'), o('price', 'Price'), o('atmosphere', 'Atmosphere'), o('service', 'Service')],
+  },
+  {
+    id: 'offal',
+    type: 'single',
+    label: 'Do you eat offal (like grilled lamb intestines, tripe soup or liver)?',
+    short: 'offal',
+    ordered: true,
+    options: [o('2', 'Love it'), o('1', 'Now and then'), o('0', 'Never')],
+  },
+  {
+    id: 'seafood',
+    type: 'single',
+    label: 'How do you feel about seafood?',
+    short: 'seafood',
+    ordered: true,
+    options: [o('2', 'Love it all'), o('1', 'Fish only'), o('0', 'Not at all')],
+  },
+  { id: 'favDish', type: 'text', label: 'What is your favourite dish?', short: 'favourite dish', placeholder: 'e.g. İskender kebab, dumplings, lasagna' },
+  {
+    id: 'dessertType',
+    type: 'single',
+    label: 'Milk-based desserts, or other desserts?',
+    short: 'desserts',
+    options: [o('milk', 'Milk-based (rice pudding, panna cotta…)'), o('other', 'Others (baklava, chocolate, pastries…)')],
+  },
+  { id: 'favDessert', type: 'text', label: 'What is your favourite dessert?', short: 'favourite dessert', placeholder: 'e.g. pistachio baklava, cheesecake, künefe' },
+  {
+    id: 'newOrKnown',
+    type: 'single',
+    label: 'Try a new cuisine, or go somewhere you know?',
+    short: 'trying new places',
+    options: [o('new', 'Something new'), o('known', 'A place I know')],
+  },
+  {
+    id: 'doneness',
+    type: 'single',
+    label: 'How do you like your meat cooked?',
+    short: 'how you like your meat',
+    ordered: true,
+    options: [o('1', 'Rare'), o('2', 'Medium'), o('3', 'Well done'), o('none', 'I don’t eat meat')],
+  },
+  {
+    id: 'lokantaOrFine',
+    type: 'single',
+    label: 'Simple home-style diner, or fine dining?',
+    short: 'lokanta vs fine dining',
+    options: [o('lokanta', 'Home-style diner'), o('fine', 'Fine dining'), o('both', 'Both')],
+  },
+  {
+    id: 'street',
+    type: 'single',
+    label: 'Do you go for street food?',
+    short: 'street food',
+    ordered: true,
+    options: [o('2', 'Yes'), o('1', 'Sometimes'), o('0', 'No')],
+  },
+  {
+    id: 'budget',
+    type: 'single',
+    label: 'Your dinner budget per person?',
+    short: 'budget',
+    ordered: true,
+    options: [o('1', '₺'), o('2', '₺₺'), o('3', '₺₺₺')],
+  },
+  {
+    id: 'portionOrPlating',
+    type: 'single',
+    label: 'Portion size or presentation?',
+    short: 'portion vs plating',
+    options: [o('portion', 'Portion size'), o('plating', 'Presentation')],
+  },
+  {
+    id: 'garlicOnion',
+    type: 'single',
+    label: 'Do you like garlic and onion?',
+    short: 'garlic and onion',
+    ordered: true,
+    options: [o('2', 'Yes, plenty'), o('1', 'Just a little'), o('0', 'No')],
+  },
+  {
+    id: 'mezeOrMain',
+    type: 'single',
+    label: 'A table of small sharing plates, or straight to the main course?',
+    short: 'meze vs mains',
+    options: [o('meze', 'Small plates to share'), o('main', 'Main course')],
+  },
+  {
+    id: 'drink',
+    type: 'single',
+    label: 'Tea, Turkish coffee or filter coffee?',
+    short: 'tea or coffee',
+    options: [o('tea', 'Tea'), o('turkish', 'Turkish coffee'), o('filter', 'Filter coffee')],
+  },
+  {
+    id: 'midnight',
+    type: 'single',
+    label: 'Hungry at midnight. What do you eat?',
+    short: 'midnight snack',
+    options: [
+      o('doner', 'Kebab or a wrap'),
+      o('kokorec', 'Street snacks (stuffed mussels, grilled offal)'),
+      o('soup', 'A bowl of soup'),
+      o('toast', 'A toastie or sandwich'),
+      o('sweet', 'Something sweet'),
+      o('home', 'Whatever is in the fridge'),
     ],
   },
   {
-    id: 'flavours',
-    title: 'Your flavours',
-    intro: 'How you like your food to taste.',
-    questions: [
-      { id: 's_spice', type: 'scale', label: 'How spicy?', low: 'No heat', high: 'Bring the isot' },
-      { id: 's_sweet', type: 'scale', label: 'Sweet or savoury?', low: 'Savoury', high: 'Sweet tooth' },
-      { id: 's_adventure', type: 'scale', label: 'How adventurous are you?', low: 'I stick to favourites', high: 'Kelle, işkembe, anything' },
-      { id: 's_portion', type: 'scale', label: 'Portions', low: 'Small, many tastes', high: 'One big plate' },
-      { id: 's_tradition', type: 'scale', label: 'Classic or new?', low: 'Old-school classics', high: 'New and creative' },
-    ],
+    id: 'asian',
+    type: 'single',
+    label: 'Your favourite from East Asian food?',
+    short: 'Asian food',
+    options: [o('sushi', 'Sushi'), o('ramen', 'Ramen'), o('thai', 'Thai'), o('none', 'None of them')],
   },
   {
-    id: 'pairs',
-    title: 'This or that',
-    intro: 'Quick picks. Go with your gut.',
-    questions: [
-      pair('doner', 'Döner', 'Lahmacun'),
-      pair('baklava', 'Baklava', 'Künefe'),
-      pair('tea', 'Tea', 'Turkish coffee'),
-      pair('fish', 'Fish', 'Meat'),
-      pair('meze', 'Long meze table', 'Straight to the main'),
-      pair('street', 'Street food', 'Sit-down restaurant'),
-      pair('simit', 'Simit', 'Poğaça'),
-      pair('ayran', 'Ayran', 'Şalgam'),
-      pair('menemen', 'Menemen with onion', 'Menemen without onion'),
-      pair('view', 'A view', 'A hidden gem'),
-    ],
+    id: 'homeOrChef',
+    type: 'single',
+    label: 'Home-cooked taste, or a creative chef’s touch?',
+    short: 'home cooking vs chef’s creations',
+    options: [o('home', 'Home-cooked taste'), o('chef', 'Creative chef’s touch')],
   },
   {
-    id: 'diet',
-    title: 'Diet and allergies',
-    intro: 'So we never recommend something you cannot eat.',
-    questions: [
-      {
-        id: 'd_diet',
-        type: 'single',
-        label: 'How do you eat?',
-        options: [o('all', 'I eat everything'), o('pescatarian', 'Pescatarian'), o('vegetarian', 'Vegetarian'), o('vegan', 'Vegan')],
-      },
-      { id: 'd_halal', type: 'single', label: 'Halal only?', options: [o('yes', 'Yes'), o('no', 'No')] },
-      {
-        id: 'd_alcohol',
-        type: 'single',
-        label: 'Alcohol at the table',
-        options: [o('likes', 'I like places that serve it'), o('any', 'Does not matter'), o('avoid', 'I prefer places without')],
-      },
-      { id: 'd_gluten', type: 'single', label: 'Do you need gluten-free options?', options: [o('yes', 'Yes'), o('no', 'No')] },
-      {
-        id: 'd_allergies',
-        type: 'multi',
-        label: 'Allergies',
-        hint: 'Pick all that apply.',
-        options: [o('none', 'None'), o('nuts', 'Nuts'), o('dairy', 'Dairy'), o('egg', 'Egg'), o('shellfish', 'Shellfish'), o('sesame', 'Sesame')],
-      },
-    ],
-  },
-  {
-    id: 'habits',
-    title: 'How you eat out',
-    intro: 'Your budget, timing and company.',
-    questions: [
-      {
-        id: 'h_budget',
-        type: 'single',
-        label: 'Usual budget per person',
-        options: [o('1', '₺ Cheap and cheerful'), o('2', '₺₺ Mid-range'), o('3', '₺₺₺ Treat yourself'), o('4', '₺₺₺₺ Special occasion')],
-      },
-      {
-        id: 'h_often',
-        type: 'single',
-        label: 'How often do you eat out?',
-        options: [o('rarely', 'A few times a month'), o('weekly', 'Every week'), o('often', 'Several times a week'), o('daily', 'Almost every day')],
-      },
-      {
-        id: 'h_when',
-        type: 'multi',
-        label: 'When do you eat out most?',
-        options: [o('breakfast', 'Breakfast'), o('lunch', 'Lunch'), o('dinner', 'Dinner'), o('late', 'Late night')],
-      },
-      {
-        id: 'h_with',
-        type: 'multi',
-        label: 'Who with?',
-        options: [o('friends', 'Friends'), o('date', 'Date'), o('family', 'Family with kids'), o('solo', 'Solo'), o('work', 'Work')],
-      },
-      {
-        id: 'h_travel',
-        type: 'single',
-        label: 'How far will you go for great food?',
-        options: [o('near', 'My neighbourhood'), o('city', 'Across the city'), o('far', 'Anywhere, even a day trip')],
-      },
-    ],
-  },
-  {
-    id: 'vibe',
-    title: 'The vibe',
-    intro: 'What makes a place right for you.',
-    questions: [
-      {
-        id: 'v_atmosphere',
-        type: 'multi',
-        label: 'Atmosphere you enjoy',
-        options: [
-          o('cozy', 'Cozy'),
-          o('lively', 'Lively and loud'),
-          o('view', 'Bosphorus or sea view'),
-          o('quiet', 'Quiet'),
-          o('outdoor', 'Terrace or garden'),
-          o('historic', 'Historic'),
-          o('trendy', 'Trendy'),
-        ],
-      },
-      {
-        id: 'v_priority',
-        type: 'single',
-        label: 'What matters most?',
-        options: [o('taste', 'Taste'), o('price', 'Price'), o('service', 'Service'), o('atmosphere', 'Atmosphere'), o('location', 'Location')],
-      },
-      {
-        id: 'v_wait',
-        type: 'single',
-        label: 'Would you queue for a famous place?',
-        options: [o('yes', 'Yes, it is part of the fun'), o('short', 'Up to 15 minutes'), o('no', 'Never')],
-      },
-    ],
+    id: 'distance',
+    type: 'single',
+    label: 'How far would you travel for a great meal?',
+    short: 'how far you go',
+    ordered: true,
+    options: [o('1', 'Walking distance (1–2 km)'), o('2', 'Up to 10 km'), o('3', 'Across the city'), o('4', 'Out of town, even')],
   },
 ];
 
-export const ALL_QUESTIONS = SECTIONS.flatMap((s) => s.questions);
+export const ALL_QUESTIONS = QUESTIONS;
 
 export function isAnswered(a: Answer | undefined) {
-  return a !== undefined && !(Array.isArray(a) && a.length === 0);
+  return a !== undefined && a !== '' && !(Array.isArray(a) && a.length === 0);
 }
 
 export function progress(answers: SurveyAnswers | undefined) {
-  const done = ALL_QUESTIONS.filter((q) => isAnswered(answers?.[q.id])).length;
-  return { done, total: ALL_QUESTIONS.length, percent: Math.round((100 * done) / ALL_QUESTIONS.length) };
+  const done = QUESTIONS.filter((q) => isAnswered(answers?.[q.id])).length;
+  return { done, total: QUESTIONS.length, percent: Math.round((100 * done) / QUESTIONS.length) };
 }
 
-// Survey cuisine for a place's cuisine label, e.g. "Meze" -> c_meze.
-export function cuisineQuestionFor(placeCuisine: string) {
-  return ALL_QUESTIONS.find((q) => q.type === 'cuisine' && q.match.test(placeCuisine));
+const norm = (s: unknown) =>
+  String(s ?? '')
+    .toLocaleLowerCase('tr')
+    .replace(/[^a-zçğıöşü0-9 ]/g, '')
+    .trim();
+
+// Kinds of food the answers point to, used to pick places. Keys match place cuisines.
+export type Feeling = 'love' | 'like' | 'no';
+export const CUISINE_MATCH: Record<string, RegExp> = {
+  fish: /fish|balık|seafood/i,
+  street: /street|kokoreç|midye/i,
+  breakfast: /breakfast|kahvalt/i,
+  meze: /meze|meyhane/i,
+  grill: /kebab|döner|büryan|köfte|grill|ocak/i,
+  lokanta: /lokanta|anatolian|ottoman|turkish|pilav/i,
+  fine: /fine|tasting|modern/i,
+  asian: /asian|sushi|ramen|thai/i,
+  dessert: /dessert|baklava|boza|pastane/i,
+  coffee: /coffee|cafe|kahve/i,
+};
+export const CUISINE_LABEL: Record<string, string> = {
+  fish: 'seafood',
+  street: 'street food',
+  breakfast: 'big breakfasts',
+  meze: 'meze tables',
+  grill: 'grills',
+  lokanta: 'lokanta cooking',
+  fine: 'fine dining',
+  asian: 'Asian food',
+  dessert: 'desserts',
+  coffee: 'coffee',
+};
+
+export function cuisineKeyFor(placeCuisine: string) {
+  return Object.keys(CUISINE_MATCH).find((k) => CUISINE_MATCH[k].test(placeCuisine));
 }
 
-const LEVEL = { love: 1, like: 0.4, no: -1 } as Record<string, number>;
+export function cuisineFeelings(a: SurveyAnswers): Record<string, Feeling> {
+  const f: Record<string, Feeling> = {};
+  const set = (k: string, v: Feeling) => (f[k] = v);
+  if (a.seafood === '2') set('fish', 'love');
+  if (a.seafood === '1') set('fish', 'like');
+  if (a.seafood === '0') set('fish', 'no');
+  if (a.street === '2') set('street', 'love');
+  if (a.street === '1') set('street', 'like');
+  if (a.street === '0') set('street', 'no');
+  if (a.offal === '2' && f.street !== 'no') set('street', 'love');
+  if (a.breakfast === 'serpme') set('breakfast', 'love');
+  if (a.breakfast === 'tek') set('breakfast', 'like');
+  if (a.mezeOrMain === 'meze') set('meze', 'love');
+  if (a.mezeOrMain === 'main') set('grill', 'like');
+  if (a.lokantaOrFine === 'lokanta' || a.homeOrChef === 'home') set('lokanta', 'love');
+  if (a.lokantaOrFine === 'fine' || a.homeOrChef === 'chef') set('fine', 'love');
+  if (a.lokantaOrFine === 'both') {
+    set('lokanta', f.lokanta ?? 'like');
+    set('fine', f.fine ?? 'like');
+  }
+  if (a.asian === 'none') set('asian', 'no');
+  else if (a.asian) set('asian', 'like');
+  if (a.dessertType || a.favDessert) set('dessert', 'like');
+  if (a.drink === 'turkish' || a.drink === 'filter') set('coffee', 'like');
+  if (a.midnight === 'doner') set('grill', 'love');
+  if (a.midnight === 'kokorec' && f.street !== 'no') set('street', 'love');
+  if (a.doneness === 'none') set('grill', 'no');
+  return f;
+}
+
+// Does a place match the person's favourite dish or dessert (typed in), e.g. "baklava"?
+export function favouriteMatches(a: SurveyAnswers, text: string) {
+  const t = norm(text);
+  return [a.favDish, a.favDessert]
+    .map(norm)
+    .some((fav) => fav.split(' ').some((w) => w.length >= 4 && t.includes(w)));
+}
 
 // How alike two people's answers are, 0 to 1, plus the shared answers worth showing.
 export function surveySimilarity(a: SurveyAnswers, b: SurveyAnswers) {
   const parts: number[] = [];
+  const same: string[] = [];
   const reasons: string[] = [];
-
-  // Cuisines: cosine of love/like/no vectors over cuisines both answered.
-  let dot = 0;
-  let na = 0;
-  let nb = 0;
-  const loves: string[] = [];
-  for (const q of ALL_QUESTIONS) {
-    if (q.type !== 'cuisine' || typeof a[q.id] !== 'string' || typeof b[q.id] !== 'string') continue;
-    const x = LEVEL[a[q.id] as string];
-    const y = LEVEL[b[q.id] as string];
-    dot += x * y;
-    na += x * x;
-    nb += y * y;
-    if (a[q.id] === 'love' && b[q.id] === 'love') loves.push(q.label.replace(/ \(.*\)$/, ''));
-  }
-  if (na && nb) parts.push((dot / Math.sqrt(na * nb) + 1) / 2);
-  if (loves.length) reasons.push(`Both love ${loves.slice(0, 2).join(' and ')}`);
-
-  // Scales: 1 when equal, 0 when at opposite ends.
-  for (const q of ALL_QUESTIONS) {
-    if (q.type === 'scale' && typeof a[q.id] === 'number' && typeof b[q.id] === 'number')
-      parts.push(1 - Math.abs((a[q.id] as number) - (b[q.id] as number)) / 4);
-  }
-
-  // This or that: same pick = 1.
-  const samePairs: string[] = [];
-  for (const q of ALL_QUESTIONS) {
-    if (q.type !== 'pair' || !a[q.id] || !b[q.id]) continue;
-    const same = a[q.id] === b[q.id];
-    parts.push(same ? 1 : 0);
-    if (same) {
-      const pick = a[q.id] === 'a' ? q.a.label : q.b.label;
-      const other = a[q.id] === 'a' ? q.b.label : q.a.label;
-      samePairs.push(`${pick} over ${other}`);
-    }
-  }
-  if (samePairs.length) reasons.push(`Both pick ${samePairs[0]}`);
-
-  // Singles and multis: same answer, or overlap of picks.
-  for (const q of ALL_QUESTIONS) {
+  for (const q of QUESTIONS) {
     const x = a[q.id];
     const y = b[q.id];
-    if (q.type === 'single' && typeof x === 'string' && typeof y === 'string') {
-      if (q.id === 'h_budget') parts.push(1 - Math.abs(Number(x) - Number(y)) / 3);
-      else parts.push(x === y ? 1 : 0);
+    if (!isAnswered(x) || !isAnswered(y)) continue;
+    if (q.type === 'text') {
+      if (norm(x) === norm(y)) {
+        parts.push(1);
+        reasons.push(`Same ${q.short}: ${String(x)}`);
+      }
+      continue; // different favourites are not a disagreement
     }
-    if (q.type === 'multi' && Array.isArray(x) && Array.isArray(y) && (x.length || y.length)) {
-      const inter = x.filter((v) => y.includes(v)).length;
-      parts.push(inter / new Set([...x, ...y]).size);
-    }
+    if (q.ordered && x !== 'none' && y !== 'none') {
+      const values = q.options.map((op) => Number(op.value)).filter((v) => !Number.isNaN(v));
+      const span = Math.max(...values) - Math.min(...values) || 1;
+      parts.push(1 - Math.abs(Number(x) - Number(y)) / span);
+    } else parts.push(x === y ? 1 : 0);
+    if (x === y) same.push(q.short);
   }
-
+  const fa = cuisineFeelings(a);
+  const fb = cuisineFeelings(b);
+  const loves = Object.keys(fa).filter((k) => fa[k] === 'love' && fb[k] === 'love');
+  if (loves.length) reasons.push(`Both love ${loves.slice(0, 2).map((k) => CUISINE_LABEL[k]).join(' and ')}`);
+  if (same.length) reasons.push(`Same take on ${same.slice(0, 2).join(' and ')}`);
   return { score: parts.length ? parts.reduce((s, v) => s + v, 0) / parts.length : 0.5, answered: parts.length, reasons };
 }

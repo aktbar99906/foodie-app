@@ -119,7 +119,7 @@ export default function ExploreScreen() {
           <Text style={text.body}>• Cuisine taste (25%): do you both score the same kinds of food above your own average?</Text>
           <Text style={text.body}>• Price range (15%): the price level of the places you each like.</Text>
           <Text style={text.body}>• Needs (10%): vegan, gluten-free, child-friendly and parking.</Text>
-          <Text style={text.body}>• Taste survey: when you both filled it in, it counts for 25% (cuisines, spice, this-or-that picks, diet, budget, vibe) and the others shrink to 40 / 15 / 10 / 10.</Text>
+          <Text style={text.body}>• Taste survey: when you both filled it in, it counts for 25% (heat, seafood, street food, budget, small plates or mains, and more) and the others shrink to 40 / 15 / 10 / 10.</Text>
           <Text style={text.meta}>With few places in common the match stays closer to 50%, so it grows more certain the more you both rate.</Text>
         </Card>
       )}

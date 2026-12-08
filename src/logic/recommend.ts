@@ -1,12 +1,12 @@
 import type { Place, Rating } from '../data/sample';
-import { cuisineQuestionFor, SurveyAnswers } from '../survey/questions';
+import { CUISINE_LABEL, cuisineFeelings, cuisineKeyFor, favouriteMatches, SurveyAnswers } from '../survey/questions';
 import type { Need } from './filters';
 
 export type Pick = { place: Place; score: number; why: string };
 
 // "Picked for you" in Explore: places I have not rated, scored against my taste survey.
-// Loved cuisine +3, liked +1, "not for me" rules it out; budget, diet and how well
-// others rated it adjust the order.
+// A kind of food the answers say I love +3, like +1, "no" rules it out; a place that
+// matches my favourite dish or dessert +3; budget and how well others rated it adjust it.
 export function pickedForYou(
   survey: SurveyAnswers,
   places: Place[],
@@ -15,22 +15,25 @@ export function pickedForYou(
   needsByPlace: Map<string, Set<Need>>,
 ): Pick[] {
   const rated = new Set(ratings.filter((r) => r.userId === me).map((r) => r.placeId));
-  const budget = Number(survey.h_budget) || 0;
-  const vegan = survey.d_diet === 'vegan' || survey.d_diet === 'vegetarian';
-  const glutenFree = survey.d_gluten === 'yes';
+  const budget = Number(survey.budget) || 0;
+  const noMeat = survey.doneness === 'none';
+  const feelings = cuisineFeelings(survey);
 
   const picks: Pick[] = [];
   for (const place of places) {
     if (rated.has(place.id)) continue;
-    const q = cuisineQuestionFor(place.cuisine);
-    const feeling = q ? survey[q.id] : undefined;
+    const key = cuisineKeyFor(place.cuisine);
+    const feeling = key ? feelings[key] : undefined;
     if (feeling === 'no') continue;
-    if (survey.d_diet === 'pescatarian' && /kebab|döner|büryan|köfte|grill|burger/i.test(place.cuisine)) continue;
-    if (vegan && /kebab|döner|büryan|köfte|grill|burger|fish|balık/i.test(place.cuisine)) continue;
+    if (noMeat && /kebab|döner|büryan|köfte|grill|burger/i.test(place.cuisine)) continue;
 
     let score = feeling === 'love' ? 3 : feeling === 'like' ? 1 : 0;
     const why: string[] = [];
-    if (feeling === 'love' && q) why.push(`you love ${q.label.replace(/ \(.*\)$/, '')}`);
+    if (favouriteMatches(survey, `${place.name} ${place.cuisine}`)) {
+      score += 3;
+      why.push('it has your favourite');
+    }
+    if (feeling === 'love' && key) why.push(`you love ${CUISINE_LABEL[key]}`);
 
     const theirs = ratings.filter((r) => r.placeId === place.id);
     if (theirs.length) {
@@ -45,13 +48,9 @@ export function pickedForYou(
       }
     }
     const tags = needsByPlace.get(place.id);
-    if (vegan && tags?.has('vegan')) {
+    if (noMeat && tags?.has('vegan')) {
       score += 1.5;
       why.push('vegan-friendly');
-    }
-    if (glutenFree && tags?.has('glutenFree')) {
-      score += 1.5;
-      why.push('gluten-free options');
     }
     if (score <= 0.5) continue;
     picks.push({ place, score, why: why.length ? `Because ${why.slice(0, 2).join(' and ')}` : 'Matches your taste' });

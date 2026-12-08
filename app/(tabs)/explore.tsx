@@ -9,6 +9,20 @@ import { MIN_SHARED, tasteTwins } from '@/src/logic/tasteTwins';
 import { placeStats, useStore } from '@/src/state/AppStore';
 import { colors, radius } from '@/src/theme';
 
+const CONFIDENCE = { low: 'early match', medium: 'good match', high: 'strong match' };
+
+function MatchBar({ label, value }: { label: string; value: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text style={[text.meta, { width: 120, marginTop: 0 }]}>{label}</Text>
+      <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.border }}>
+        <View style={{ width: `${value}%`, height: 8, borderRadius: 4, backgroundColor: colors.friend }} />
+      </View>
+      <Text style={[text.meta, { width: 40, textAlign: 'right', marginTop: 0 }]}>{value}%</Text>
+    </View>
+  );
+}
+
 const openOnMap = (placeId: string) => router.navigate({ pathname: '/', params: { place: placeId } });
 
 export default function ExploreScreen() {
@@ -16,12 +30,14 @@ export default function ExploreScreen() {
   const [needs, setNeeds] = useState<Need[]>([]);
   const toggleNeed = (n: Need) => setNeeds((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
 
+  const [openTwin, setOpenTwin] = useState<string | null>(null);
+  const [showHow, setShowHow] = useState(false);
   const needsByPlace = useMemo(() => placeNeeds(ratings), [ratings]);
   const fits = (placeId: string) => meetsAll(needsByPlace, placeId, needs);
   const placeName = (id: string) => places.find((p) => p.id === id)?.name ?? '';
   const userOf = (id: string) => users.find((u) => u.id === id);
 
-  const twins = useMemo(() => tasteTwins(ratings, ME).slice(0, 3), [ratings]);
+  const twins = useMemo(() => tasteTwins(ratings, ME, places).slice(0, 3), [ratings, places]);
 
   const top = useMemo(() => {
     const stats = placeStats(ratings);
@@ -48,7 +64,21 @@ export default function ExploreScreen() {
       </View>
 
       <SectionTitle>Your taste twins</SectionTitle>
-      <Text style={text.meta}>People who scored the places you both rated most like you did.</Text>
+      <Text style={text.meta}>
+        People who rank places like you, love the same food, and eat in the same price range.{' '}
+        <Text style={styles.link} accessibilityRole="button" onPress={() => setShowHow(!showHow)}>
+          {showHow ? 'Hide' : 'How matching works'}
+        </Text>
+      </Text>
+      {showHow && (
+        <Card style={{ gap: 6 }}>
+          <Text style={text.body}>• Score agreement (50%): on places you both rated, do you rank them alike? Strict and generous raters are evened out, and location and value scores count too.</Text>
+          <Text style={text.body}>• Cuisine taste (25%): do you both score the same kinds of food above your own average?</Text>
+          <Text style={text.body}>• Price range (15%): the price level of the places you each like.</Text>
+          <Text style={text.body}>• Needs (10%): vegan, gluten-free, child-friendly and parking.</Text>
+          <Text style={text.meta}>With few places in common the match stays closer to 50%, so it grows more certain the more you both rate.</Text>
+        </Card>
+      )}
       {twins.length === 0 && (
         <Text style={text.meta}>Rate at least {MIN_SHARED} places that others rated too, and your twins show up here.</Text>
       )}
@@ -64,13 +94,34 @@ export default function ExploreScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={text.title}>{u.name}</Text>
                 <Text style={text.meta}>
-                  {t.shared} places in common · @{u.handle}
+                  {t.shared} places in common · {CONFIDENCE[t.confidence]} · @{u.handle}
                 </Text>
               </View>
               <View style={styles.match}>
                 <Text style={styles.matchValue}>{t.similarity}%</Text>
                 <Text style={styles.matchLabel}>match</Text>
               </View>
+            </View>
+            <View style={{ gap: 4 }}>
+              {t.reasons.slice(0, 3).map((r) => (
+                <Text key={r.kind} style={text.body}>
+                  ✓ {r.text}
+                </Text>
+              ))}
+              <Text
+                style={styles.link}
+                accessibilityRole="button"
+                onPress={() => setOpenTwin(openTwin === t.userId ? null : t.userId)}>
+                {openTwin === t.userId ? 'Hide details' : 'See the match details'}
+              </Text>
+              {openTwin === t.userId && (
+                <View style={{ gap: 6, marginTop: 4 }}>
+                  <MatchBar label="Score agreement" value={t.parts.agreement} />
+                  <MatchBar label="Cuisine taste" value={t.parts.cuisine} />
+                  <MatchBar label="Price range" value={t.parts.price} />
+                  <MatchBar label="Needs" value={t.parts.needs} />
+                </View>
+              )}
             </View>
             {picks.length > 0 ? (
               <View style={{ gap: 6 }}>
@@ -164,6 +215,7 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
+  link: { color: colors.friend, fontWeight: '600', fontSize: 13 },
   content: { padding: 16, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },

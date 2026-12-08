@@ -176,6 +176,7 @@ export default function HomeScreen() {
                     {selectedGoogle.address}
                     {selectedGoogle.primaryType ? ` · ${selectedGoogle.primaryType}` : ''}
                   </Text>
+                  <Text style={[text.meta, { fontSize: 11 }]}>Place info: Google Maps</Text>
                 </View>
                 <IconButton ios="xmark" android="close" label="Close" onPress={() => setSelectedId(null)} size={34} />
               </View>
@@ -188,7 +189,7 @@ export default function HomeScreen() {
                   router.push({ pathname: '/rate', params: { place: place.id } });
                 }}
               />
-              <PlaceAlbum key={selectedGoogle.googlePlaceId} place={toAppPlace(selectedGoogle)} google={selectedGoogle} />
+              <PlaceAlbum key={selectedGoogle.googlePlaceId} place={toAppPlace(selectedGoogle)} />
             </ScrollView>
           </View>
         ) : selectedPlace && selectedRating ? (

@@ -1,3 +1,4 @@
+import { guidePlaces, guideRoutes } from '@/src/data/guideRoutes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
@@ -201,7 +202,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(() => setState(defaults), []);
 
-  const allPlaces = useMemo(() => [...samplePlaces, ...(state.extraPlaces ?? [])], [state.extraPlaces]);
+  const allPlaces = useMemo(() => [...samplePlaces, ...guidePlaces, ...(state.extraPlaces ?? [])], [state.extraPlaces]);
+  const allRoutes = useMemo(() => [...state.routes, ...guideRoutes], [state.routes]);
 
   const value = useMemo<Store>(
     () => ({
@@ -209,6 +211,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       me: sampleUsers.find((u) => u.id === ME)!,
       users: sampleUsers,
       places: allPlaces,
+      routes: allRoutes,
       ready,
       addPlace,
       rate,
@@ -222,7 +225,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       closeVote,
       resetAll,
     }),
-    [state, allPlaces, ready, addPlace, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
+    [state, allPlaces, allRoutes, ready, addPlace, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

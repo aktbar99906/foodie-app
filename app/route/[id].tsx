@@ -5,6 +5,7 @@ import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import PlacesMap from '@/components/PlacesMap';
 import type { MapPin } from '@/components/PlacesMap.types';
 import { Button, Card, text } from '@/components/ui';
+import { GUIDE } from '@/src/data/guideRoutes';
 import { ME } from '@/src/data/sample';
 import { placeStats, useStore } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
@@ -41,7 +42,7 @@ export default function RouteScreen() {
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: route.title }} />
       <Text style={text.meta}>
-        {stops.length} stops · by {route.creatorId === ME ? 'you' : `@${creator?.handle}`}
+        {stops.length} stops · by {route.creatorId === ME ? 'you' : route.creatorId === GUIDE ? 'Eat&Meet guide' : `@${creator?.handle}`}
       </Text>
       {!!route.note && <Text style={text.body}>{route.note}</Text>}
 
@@ -61,6 +62,7 @@ export default function RouteScreen() {
               <Text style={text.meta}>
                 {p.area} · {p.cuisine}
               </Text>
+              {!!route.tips?.[i] && <Text style={[text.body, { marginTop: 4 }]}>{route.tips[i]}</Text>}
             </View>
             {s && <Text style={styles.avg}>{(s.total / s.count).toFixed(1)}</Text>}
           </Card>

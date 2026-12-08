@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, Button, Card, Chip, SectionTitle, text } from '@/components/ui';
+import { GUIDE } from '@/src/data/guideRoutes';
 import { ME } from '@/src/data/sample';
 import { meetsAll, Need, NEEDS, placeNeeds } from '@/src/logic/filters';
 import { MIN_SHARED, tasteTwins } from '@/src/logic/tasteTwins';
@@ -149,7 +150,7 @@ export default function ExploreScreen() {
         .filter((r) => r.placeIds.every(fits))
         .map((r) => {
           const saved = savedRoutes.includes(r.id);
-          const creator = r.creatorId === ME ? 'you' : `@${userOf(r.creatorId)?.handle}`;
+          const creator = r.creatorId === ME ? 'you' : r.creatorId === GUIDE ? 'Eat&Meet guide' : `@${userOf(r.creatorId)?.handle}`;
           return (
             <Card key={r.id} style={{ gap: 8 }}>
               <Pressable accessibilityRole="link" onPress={() => router.push(`/route/${r.id}`)} style={{ gap: 6 }}>

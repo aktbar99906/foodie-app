@@ -60,6 +60,7 @@ export type Route = {
   creatorId: string;
   placeIds: string[]; // in visiting order
   note: string;
+  tips?: string[]; // what to order at each stop, same order as placeIds
 };
 
 // A group vote: one person picks 3 to 5 places, friends vote, the winner opens on the map.

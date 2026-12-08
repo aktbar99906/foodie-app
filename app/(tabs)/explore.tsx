@@ -2,12 +2,15 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { PlaceCover } from '@/components/brand';
 import { Avatar, Button, Card, Chip, SectionTitle, text } from '@/components/ui';
 import { GUIDE } from '@/src/data/guideRoutes';
 import { ME } from '@/src/data/sample';
 import { meetsAll, Need, NEEDS, placeNeeds } from '@/src/logic/filters';
+import { pickedForYou } from '@/src/logic/recommend';
 import { MIN_SHARED, tasteTwins } from '@/src/logic/tasteTwins';
 import { placeStats, useStore } from '@/src/state/AppStore';
+import { progress } from '@/src/survey/questions';
 import { colors, radius } from '@/src/theme';
 
 const CONFIDENCE = { low: 'early match', medium: 'good match', high: 'strong match' };
@@ -27,7 +30,7 @@ function MatchBar({ label, value }: { label: string; value: number }) {
 const openOnMap = (placeId: string) => router.navigate({ pathname: '/', params: { place: placeId } });
 
 export default function ExploreScreen() {
-  const { ratings, places, users, follows, toggleFollow, routes, savedRoutes, toggleSaveRoute } = useStore();
+  const { ratings, places, users, follows, toggleFollow, routes, savedRoutes, toggleSaveRoute, surveys } = useStore();
   const [needs, setNeeds] = useState<Need[]>([]);
   const toggleNeed = (n: Need) => setNeeds((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
 
@@ -38,7 +41,15 @@ export default function ExploreScreen() {
   const placeName = (id: string) => places.find((p) => p.id === id)?.name ?? '';
   const userOf = (id: string) => users.find((u) => u.id === id);
 
-  const twins = useMemo(() => tasteTwins(ratings, ME, places).slice(0, 3), [ratings, places]);
+  const twins = useMemo(() => tasteTwins(ratings, ME, places, surveys).slice(0, 3), [ratings, places, surveys]);
+
+  const mySurvey = surveys[ME] ?? {};
+  const surveyDone = progress(mySurvey).done;
+  const picks = useMemo(
+    () => (surveyDone >= 5 ? pickedForYou(mySurvey, places, ratings, ME, needsByPlace).filter((p) => fits(p.place.id)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mySurvey, surveyDone, places, ratings, needsByPlace, needs],
+  );
 
   const top = useMemo(() => {
     const stats = placeStats(ratings);
@@ -64,6 +75,37 @@ export default function ExploreScreen() {
         ))}
       </View>
 
+      <SectionTitle>Picked for you</SectionTitle>
+      {picks.length === 0 ? (
+        <Card style={{ gap: 10, backgroundColor: '#FFF9EE', borderColor: colors.saffron }}>
+          <Text style={text.body}>
+            {surveyDone < 5
+              ? 'Take the taste survey on your profile and we will pick places for you.'
+              : 'No new picks for these filters yet.'}
+          </Text>
+          {surveyDone < 5 && <Button label="Take the taste survey" onPress={() => router.push('/taste-survey')} />}
+        </Card>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          {picks.map((p) => (
+            <Pressable key={p.place.id} accessibilityRole="button" onPress={() => openOnMap(p.place.id)} style={styles.pickCard}>
+              <PlaceCover cuisine={p.place.cuisine} height={110} />
+              <View style={{ padding: 10, gap: 2 }}>
+                <Text style={text.title} numberOfLines={1}>
+                  {p.place.name}
+                </Text>
+                <Text style={text.meta} numberOfLines={1}>
+                  {p.place.area} · {p.place.cuisine}
+                </Text>
+                <Text style={[text.meta, { color: colors.accent }]} numberOfLines={2}>
+                  {p.why}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+
       <SectionTitle>Your taste twins</SectionTitle>
       <Text style={text.meta}>
         People who rank places like you, love the same food, and eat in the same price range.{' '}
@@ -77,6 +119,7 @@ export default function ExploreScreen() {
           <Text style={text.body}>• Cuisine taste (25%): do you both score the same kinds of food above your own average?</Text>
           <Text style={text.body}>• Price range (15%): the price level of the places you each like.</Text>
           <Text style={text.body}>• Needs (10%): vegan, gluten-free, child-friendly and parking.</Text>
+          <Text style={text.body}>• Taste survey: when you both filled it in, it counts for 25% (cuisines, spice, this-or-that picks, diet, budget, vibe) and the others shrink to 40 / 15 / 10 / 10.</Text>
           <Text style={text.meta}>With few places in common the match stays closer to 50%, so it grows more certain the more you both rate.</Text>
         </Card>
       )}
@@ -105,7 +148,7 @@ export default function ExploreScreen() {
             </View>
             <View style={{ gap: 4 }}>
               {t.reasons.slice(0, 3).map((r) => (
-                <Text key={r.kind} style={text.body}>
+                <Text key={r.text} style={text.body}>
                   ✓ {r.text}
                 </Text>
               ))}
@@ -121,6 +164,7 @@ export default function ExploreScreen() {
                   <MatchBar label="Cuisine taste" value={t.parts.cuisine} />
                   <MatchBar label="Price range" value={t.parts.price} />
                   <MatchBar label="Needs" value={t.parts.needs} />
+                  {t.parts.survey != null && <MatchBar label="Taste survey" value={t.parts.survey} />}
                 </View>
               )}
             </View>
@@ -158,6 +202,14 @@ export default function ExploreScreen() {
                 <Text style={text.meta}>
                   {r.placeIds.length} stops · by {creator}
                 </Text>
+                <View style={styles.strip}>
+                  {r.placeIds.map((id, n) => (
+                    <View key={id} style={{ flex: 1 }}>
+                      <PlaceCover cuisine={places.find((p) => p.id === id)?.cuisine ?? ''} height={64} compact />
+                      <Text style={styles.stripNum}>{n + 1}</Text>
+                    </View>
+                  ))}
+                </View>
                 <Text style={text.body}>{r.placeIds.map(placeName).join('  →  ')}</Text>
               </Pressable>
               <View style={styles.row}>
@@ -179,6 +231,7 @@ export default function ExploreScreen() {
         <Pressable key={p.id} accessibilityRole="button" onPress={() => openOnMap(p.id)}>
           <Card style={styles.row}>
             <Text style={styles.rank}>{i + 1}</Text>
+            <PlaceCover cuisine={p.cuisine} height={52} compact style={{ width: 52 }} />
             <View style={{ flex: 1 }}>
               <Text style={text.title}>{p.name}</Text>
               <Text style={text.meta}>
@@ -216,6 +269,23 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
+  pickCard: {
+    width: 220,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  strip: { flexDirection: 'row', gap: 6, marginTop: 4 },
+  stripNum: {
+    position: 'absolute',
+    left: 6,
+    top: 6,
+    color: '#FFFFFF',
+    fontWeight: '900',
+    fontSize: 13,
+  },
   link: { color: colors.friend, fontWeight: '600', fontSize: 13 },
   content: { padding: 16, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

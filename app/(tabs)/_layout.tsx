@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import type { ColorValue } from 'react-native';
+import { View, type ColorValue } from 'react-native';
+
+import { LogoMark, Wordmark } from '@/components/brand';
 
 import { colors } from '@/src/theme';
 
@@ -26,7 +28,15 @@ export default function TabLayout() {
       }}>
       <Tabs.Screen
         name="index"
-        options={{ title: 'Map', tabBarLabel: 'Home', tabBarIcon: icon({ ios: 'map', android: 'map', web: 'map' }) }}
+        options={{
+          title: 'Map',
+          tabBarLabel: 'Home',
+          headerTitle: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <LogoMark size={34} />
+              <Wordmark size={24} />
+            </View>
+          ), tabBarIcon: icon({ ios: 'map', android: 'map', web: 'map' }) }}
       />
       <Tabs.Screen
         name="games"

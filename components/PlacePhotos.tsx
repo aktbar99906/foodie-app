@@ -3,7 +3,9 @@ import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 
 import type { Place } from '@/src/data/sample';
 import { googleEnabled, GooglePlace, photoUrl, placeDetails } from '@/src/places/google';
-import { colors, dishPalette } from '@/src/theme';
+import { colors } from '@/src/theme';
+
+import { PlaceCover } from './brand';
 
 // Photos of a place from Google Maps, with the credits Google asks for.
 // Sample places, or no Google key yet: a coloured tile with the place's initial.
@@ -28,7 +30,6 @@ export function PlacePhotos({ place, google }: { place: Place; google?: GooglePl
 
   const photos = loaded?.photos ?? [];
   if (photos.length === 0) {
-    const tint = dishPalette[place.name.length % dishPalette.length];
     const note = !googleEnabled
       ? 'Photos appear once Google Maps is connected.'
       : failed
@@ -39,9 +40,9 @@ export function PlacePhotos({ place, google }: { place: Place; google?: GooglePl
             : 'Loading photos…'
           : 'Sample place: no Google photos.';
     return (
-      <View style={[styles.placeholder, { backgroundColor: tint }]}>
-        <Text style={styles.initial}>{place.name.slice(0, 1)}</Text>
-        <Text style={styles.placeholderNote}>{note}</Text>
+      <View>
+        <PlaceCover cuisine={place.cuisine} name={place.name} height={130} />
+        <Text style={styles.credit}>{note}</Text>
       </View>
     );
   }
@@ -53,7 +54,7 @@ export function PlacePhotos({ place, google }: { place: Place; google?: GooglePl
           <View key={p.name}>
             <Image source={{ uri: photoUrl(p, 600) }} style={styles.photo} accessibilityLabel={`Photo of ${place.name}`} />
             {p.authors[0] && (
-              <Text style={styles.credit} numberOfLines={1}>
+              <Text style={styles.photoCredit} numberOfLines={1}>
                 Photo: {p.authors[0].name}
               </Text>
             )}
@@ -79,11 +80,9 @@ export function PlacePhotos({ place, google }: { place: Place; google?: GooglePl
 }
 
 const styles = StyleSheet.create({
-  placeholder: { height: 120, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 12 },
-  initial: { fontSize: 40, fontWeight: '800', color: 'rgba(255,255,255,0.9)' },
-  placeholderNote: { fontSize: 12, color: '#FFFFFF', textAlign: 'center' },
   photo: { width: 200, height: 140, borderRadius: 14, backgroundColor: colors.border },
-  credit: { width: 200, fontSize: 11, color: colors.muted, marginTop: 3 },
+  credit: { fontSize: 11, color: colors.muted, marginTop: 4 },
+  photoCredit: { width: 200, fontSize: 11, color: colors.muted, marginTop: 3 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, gap: 8, flexWrap: 'wrap' },
   google: { fontSize: 12, color: colors.muted },
   link: { color: colors.friend, fontWeight: '600' },

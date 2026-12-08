@@ -1,4 +1,5 @@
 import type { Place, Rating } from '../data/sample';
+import { SurveyAnswers, surveySimilarity } from '../survey/questions';
 
 // Taste twins: people whose taste is closest to mine.
 //
@@ -11,18 +12,21 @@ import type { Place, Rating } from '../data/sample';
 //      Cosine similarity of "how much above my own average I score each cuisine".
 //   3. Price range (15%): the price level of the places each of us scores highly.
 //   4. Needs (10%): vegan, gluten-free, child-friendly and parking among the places we like.
+// When both people filled in enough of the taste survey, it joins as a fifth signal (25%):
+// cuisines loved or avoided, spice, sweet tooth, adventurousness, this-or-that picks, diet,
+// budget and vibe. The other weights then become 40 / 15 / 10 / 10.
 // Confidence: with few places in common the match is pulled towards 50%, so two lucky
 // overlaps do not beat a long, consistent history (shrinkage: n / (n + 3)).
 // Phase 2: this runs on the server over all users, not only sample data.
 
-export type TwinReason = { kind: 'agree' | 'cuisine' | 'price' | 'needs'; text: string };
+export type TwinReason = { kind: 'agree' | 'cuisine' | 'price' | 'needs' | 'survey'; text: string };
 
 export type TasteTwin = {
   userId: string;
   similarity: number; // 0 to 100, after confidence
   confidence: 'low' | 'medium' | 'high';
   shared: number; // places we both rated
-  parts: { agreement: number; cuisine: number; price: number; needs: number }; // 0 to 100 each
+  parts: { agreement: number; cuisine: number; price: number; needs: number; survey?: number }; // 0 to 100 each
   reasons: TwinReason[]; // why we match, best first
   picks: { placeId: string; score: number }[]; // their favourites I have not rated yet
 };
@@ -30,7 +34,9 @@ export type TasteTwin = {
 // Minimum places in common before we call someone a taste twin.
 export const MIN_SHARED = 2;
 
-const WEIGHTS = { agreement: 0.5, cuisine: 0.25, price: 0.15, needs: 0.1 };
+const WEIGHTS = { agreement: 0.5, cuisine: 0.25, price: 0.15, needs: 0.1, survey: 0 };
+const WEIGHTS_WITH_SURVEY = { agreement: 0.4, cuisine: 0.15, price: 0.1, needs: 0.1, survey: 0.25 };
+const MIN_SURVEY_ANSWERS = 8; // answers in common before the survey counts
 const SHRINK = 3; // places in common needed for half confidence
 
 type Profile = {
@@ -115,7 +121,12 @@ function needsMatch(a: Profile, b: Profile) {
 const NEED_LABEL = { vegan: 'vegan-friendly', glutenFree: 'gluten-free', playground: 'child-friendly', parking: 'parking' };
 const PRICE_LABEL = ['budget', 'mid-range', 'upscale'];
 
-export function tasteTwins(ratings: Rating[], me: string, placeList: Place[]): TasteTwin[] {
+export function tasteTwins(
+  ratings: Rating[],
+  me: string,
+  placeList: Place[],
+  surveys: Record<string, SurveyAnswers> = {},
+): TasteTwin[] {
   const places = new Map(placeList.map((p) => [p.id, p]));
   const name = (id: string) => places.get(id)?.name ?? 'a place';
   const byUser = new Map<string, Rating[]>();
@@ -137,12 +148,17 @@ export function tasteTwins(ratings: Rating[], me: string, placeList: Place[]): T
       price: priceMatch(a, b),
       needs: needsMatch(a, b),
     };
+    const sv = surveys[me] && surveys[userId] ? surveySimilarity(surveys[me], surveys[userId]) : null;
+    const useSurvey = !!sv && sv.answered >= MIN_SURVEY_ANSWERS;
+    const w = useSurvey ? WEIGHTS_WITH_SURVEY : WEIGHTS;
     const raw =
-      WEIGHTS.agreement * parts.agreement +
-      WEIGHTS.cuisine * parts.cuisine +
-      WEIGHTS.price * parts.price +
-      WEIGHTS.needs * parts.needs;
-    const conf = shared.length / (shared.length + SHRINK);
+      w.agreement * parts.agreement +
+      w.cuisine * parts.cuisine +
+      w.price * parts.price +
+      w.needs * parts.needs +
+      (useSurvey ? w.survey * sv!.score : 0);
+    // A filled-in survey counts like two more places in common.
+    const conf = (shared.length + (useSurvey ? 2 : 0)) / (shared.length + (useSurvey ? 2 : 0) + SHRINK);
     const similarity = Math.round(100 * (0.5 + (raw - 0.5) * conf));
 
     // Why we match, strongest signal first.
@@ -176,6 +192,8 @@ export function tasteTwins(ratings: Rating[], me: string, placeList: Place[]): T
     if (commonNeeds.length)
       reasons.push({ kind: 'needs', weight: parts.needs, text: `Both pick ${commonNeeds.map((k) => NEED_LABEL[k]).join(', ')} places` });
 
+    if (useSurvey) for (const text of sv!.reasons) reasons.push({ kind: 'survey', weight: sv!.score + 0.05, text });
+
     // Their favourites: well above their own average, cuisines I like first.
     const picks = theirs
       .filter((r) => !a.byPlace.has(r.placeId) && r.score >= 8 && r.score >= b.mean)
@@ -196,6 +214,7 @@ export function tasteTwins(ratings: Rating[], me: string, placeList: Place[]): T
         cuisine: Math.round(parts.cuisine * 100),
         price: Math.round(parts.price * 100),
         needs: Math.round(parts.needs * 100),
+        survey: useSurvey ? Math.round(sv!.score * 100) : undefined,
       },
       reasons: reasons.sort((x, y) => y.weight - x.weight).map(({ kind, text }) => ({ kind, text })),
       picks,

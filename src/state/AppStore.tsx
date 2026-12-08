@@ -1,4 +1,6 @@
 import { guidePlaces, guideRoutes } from '@/src/data/guideRoutes';
+import type { Answer, SurveyAnswers } from '@/src/survey/questions';
+import { sampleSurveys } from '@/src/survey/samples';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
@@ -34,6 +36,7 @@ type Saved = {
   savedRoutes: string[]; // route ids I saved
   votes: GroupVote[];
   extraPlaces?: Place[]; // real places from Google that I rated or opened
+  survey?: SurveyAnswers; // my taste survey, filled in from Profile
 };
 
 type Store = Saved & {
@@ -42,6 +45,8 @@ type Store = Saved & {
   places: Place[];
   ready: boolean;
   addPlace: (place: Place) => void;
+  surveys: Record<string, SurveyAnswers>; // everyone's answers, mine included
+  answerSurvey: (questionId: string, answer: Answer | undefined) => void;
   rate: (placeId: string, score: number, review: string, details: RatingDetails) => void;
   toggleFollow: (userId: string) => void;
   createGame: (title: string, dishes: Dish[]) => Game;
@@ -132,6 +137,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const answerSurvey = useCallback((questionId: string, answer: Answer | undefined) => {
+    setState((s) => {
+      const survey = { ...(s.survey ?? {}) };
+      if (answer === undefined) delete survey[questionId];
+      else survey[questionId] = answer;
+      return { ...s, survey };
+    });
+  }, []);
+
   const toggleFollow = useCallback((userId: string) => {
     setState((s) => ({
       ...s,
@@ -205,6 +219,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const allPlaces = useMemo(() => [...samplePlaces, ...guidePlaces, ...(state.extraPlaces ?? [])], [state.extraPlaces]);
   const allRoutes = useMemo(() => [...state.routes, ...guideRoutes], [state.routes]);
 
+  const surveys = useMemo(() => ({ ...sampleSurveys, [ME]: state.survey ?? {} }), [state.survey]);
+
   const value = useMemo<Store>(
     () => ({
       ...state,
@@ -214,6 +230,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       routes: allRoutes,
       ready,
       addPlace,
+      surveys,
+      answerSurvey,
       rate,
       toggleFollow,
       createGame,
@@ -225,7 +243,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       closeVote,
       resetAll,
     }),
-    [state, allPlaces, allRoutes, ready, addPlace, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
+    [state, allPlaces, allRoutes, ready, addPlace, surveys, answerSurvey, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

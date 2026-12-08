@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PlaceCover } from '@/components/brand';
 import { RatingDetailsView } from '@/components/RatingDetailsView';
@@ -12,7 +12,8 @@ import { colors } from '@/src/theme';
 import { APP_VERSION } from '@/src/version';
 
 export default function ProfileScreen() {
-  const { me, ratings, places, follows, games, routes, savedRoutes, resetAll, surveys } = useStore();
+  const { me, ratings, places, follows, games, routes, savedRoutes, resetAll, surveys, friends, messages, unreadFrom, users } = useStore();
+  const unread = Object.keys(messages).reduce((n, id) => n + unreadFrom(id), 0);
   const myRoutes = routes.filter((r) => r.creatorId === ME || savedRoutes.includes(r.id));
   const { user, signOut } = useAuth();
   const fullName = user ? `${user.name} ${user.surname}` : me.name;
@@ -82,9 +83,41 @@ export default function ProfileScreen() {
 
       <View style={styles.stats}>
         <Stat value={mine.length} label="Ratings" />
-        <Stat value={myGames.length} label="Games" />
+        <Stat value={friends.length} label="Friends" />
         <Stat value={follows.length} label="Following" />
       </View>
+
+      <Pressable accessibilityRole="link" onPress={() => router.push('/messages')}>
+        <Card style={styles.inbox}>
+          <Text style={[text.title, { flex: 1 }]}>Messages</Text>
+          {unread > 0 && (
+            <View style={styles.unread}>
+              <Text style={styles.unreadText}>{unread} new</Text>
+            </View>
+          )}
+          <Text style={text.meta}>›</Text>
+        </Card>
+      </Pressable>
+
+      {friends.length > 0 && (
+        <>
+          <SectionTitle>Friends</SectionTitle>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
+            {friends.map((id) => {
+              const u = users.find((x) => x.id === id);
+              if (!u) return null;
+              return (
+                <Pressable key={id} accessibilityRole="link" onPress={() => router.push(`/user/${id}`)} style={{ alignItems: 'center', gap: 4, width: 72 }}>
+                  <Avatar name={u.name} color={u.color} size={56} />
+                  <Text style={text.meta} numberOfLines={1}>
+                    {u.name.split(' ')[0]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </>
+      )}
 
       <SectionTitle>My ratings</SectionTitle>
       {mine.length === 0 && <Text style={text.meta}>No ratings yet. Rate a place from the map.</Text>}
@@ -151,6 +184,9 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  inbox: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  unread: { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  unreadText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   banner: { backgroundColor: colors.accent, borderRadius: 22, padding: 16, gap: 12, overflow: 'hidden' },
   bannerBlob: { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: colors.saffron, opacity: 0.55, right: -70, top: -90 },
   bannerBlob2: { position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: '#FFFFFF', opacity: 0.1, left: -40, bottom: -60 },

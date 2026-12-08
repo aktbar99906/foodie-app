@@ -47,6 +47,9 @@ function RootStack() {
         <Stack.Screen name="create-route" options={{ presentation: 'modal', title: 'Create a route' }} />
         <Stack.Screen name="vote/[id]" options={{ title: 'Group vote' }} />
         <Stack.Screen name="taste-survey" options={{ title: 'Taste survey' }} />
+        <Stack.Screen name="user/[id]" options={{ title: 'Profile' }} />
+        <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
+        <Stack.Screen name="messages" options={{ title: 'Messages' }} />
         <Stack.Screen name="create-vote" options={{ presentation: 'modal', title: 'Start a group vote' }} />
       </Stack.Protected>
     </Stack>

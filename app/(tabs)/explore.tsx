@@ -30,7 +30,21 @@ function MatchBar({ label, value }: { label: string; value: number }) {
 const openOnMap = (placeId: string) => router.navigate({ pathname: '/', params: { place: placeId } });
 
 export default function ExploreScreen() {
-  const { ratings, places, users, follows, toggleFollow, routes, savedRoutes, toggleSaveRoute, surveys } = useStore();
+  const {
+    ratings,
+    places,
+    users,
+    follows,
+    toggleFollow,
+    routes,
+    savedRoutes,
+    toggleSaveRoute,
+    surveys,
+    friends,
+    friendRequests,
+    sendFriendRequest,
+    cancelFriendRequest,
+  } = useStore();
   const [needs, setNeeds] = useState<Need[]>([]);
   const toggleNeed = (n: Need) => setNeeds((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
 
@@ -133,10 +147,10 @@ export default function ExploreScreen() {
         const picks = t.picks.filter((p) => fits(p.placeId)).slice(0, 3);
         return (
           <Card key={t.userId} style={{ gap: 10 }}>
-            <View style={styles.row}>
+            <Pressable accessibilityRole="link" onPress={() => router.push(`/user/${u.id}`)} style={styles.row}>
               <Avatar name={u.name} color={u.color} />
               <View style={{ flex: 1 }}>
-                <Text style={text.title}>{u.name}</Text>
+                <Text style={[text.title, styles.nameLink]}>{u.name}</Text>
                 <Text style={text.meta}>
                   {t.shared} places in common · {CONFIDENCE[t.confidence]} · @{u.handle}
                 </Text>
@@ -145,7 +159,7 @@ export default function ExploreScreen() {
                 <Text style={styles.matchValue}>{t.similarity}%</Text>
                 <Text style={styles.matchLabel}>match</Text>
               </View>
-            </View>
+            </Pressable>
             <View style={{ gap: 4 }}>
               {t.reasons.slice(0, 3).map((r) => (
                 <Text key={r.text} style={text.body}>
@@ -181,7 +195,20 @@ export default function ExploreScreen() {
             ) : (
               <Text style={text.meta}>No new picks from {u.name.split(' ')[0]} for these filters.</Text>
             )}
-            {!following && <Button label="Follow" variant="outline" onPress={() => toggleFollow(u.id)} />}
+            <View style={styles.row}>
+              {friends.includes(u.id) ? (
+                <Button label="Friends ✓" variant="outline" onPress={() => router.push(`/user/${u.id}`)} style={{ flex: 1 }} />
+              ) : friendRequests.includes(u.id) ? (
+                <Button label="Request sent" variant="outline" onPress={() => cancelFriendRequest(u.id)} style={{ flex: 1 }} />
+              ) : (
+                <Button label="Add friend" onPress={() => sendFriendRequest(u.id)} style={{ flex: 1 }} />
+              )}
+              <Button label="Message" variant="outline" onPress={() => router.push(`/chat/${u.id}`)} style={{ flex: 1 }} />
+            </View>
+            <View style={styles.row}>
+              <Button label="View profile" variant="quiet" onPress={() => router.push(`/user/${u.id}`)} style={{ flex: 1 }} />
+              <Button label={following ? 'Following' : 'Follow'} variant="quiet" onPress={() => toggleFollow(u.id)} style={{ flex: 1 }} />
+            </View>
           </Card>
         );
       })}
@@ -248,13 +275,15 @@ export default function ExploreScreen() {
         const following = follows.includes(u.id);
         return (
           <View key={u.id} style={styles.row}>
+            <Pressable accessibilityRole="link" onPress={() => router.push(`/user/${u.id}`)} style={[styles.row, { flex: 1 }]}>
             <Avatar name={u.name} color={u.color} />
             <View style={{ flex: 1 }}>
-              <Text style={text.title}>{u.name}</Text>
+              <Text style={[text.title, styles.nameLink]}>{u.name}</Text>
               <Text style={text.meta}>
                 @{u.handle} · {u.count} ratings · {u.bio}
               </Text>
             </View>
+            </Pressable>
             <Button
               label={following ? 'Following' : 'Follow'}
               variant={following ? 'outline' : 'primary'}
@@ -269,6 +298,7 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
+  nameLink: { textDecorationLine: 'underline', textDecorationColor: colors.border },
   pickCard: {
     width: 220,
     backgroundColor: colors.surface,

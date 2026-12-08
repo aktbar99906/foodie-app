@@ -37,7 +37,13 @@ type Saved = {
   votes: GroupVote[];
   extraPlaces?: Place[]; // real places from Google that I rated or opened
   survey?: SurveyAnswers; // my taste survey, filled in from Profile
+  friends?: string[]; // user ids
+  friendRequests?: string[]; // requests I sent that are not answered yet
+  messages?: Record<string, Message[]>; // user id -> our conversation, oldest first
+  readUpTo?: Record<string, string>; // user id -> id of the last message I have seen
 };
+
+export type Message = { id: string; from: string; text: string; at: string };
 
 type Store = Saved & {
   me: User;
@@ -45,6 +51,15 @@ type Store = Saved & {
   places: Place[];
   ready: boolean;
   addPlace: (place: Place) => void;
+  friends: string[];
+  friendRequests: string[];
+  sendFriendRequest: (userId: string) => void;
+  cancelFriendRequest: (userId: string) => void;
+  removeFriend: (userId: string) => void;
+  messages: Record<string, Message[]>;
+  sendMessage: (userId: string, text: string) => void;
+  markRead: (userId: string) => void;
+  unreadFrom: (userId: string) => number;
   surveys: Record<string, SurveyAnswers>; // everyone's answers, mine included
   answerSurvey: (questionId: string, answer: Answer | undefined) => void;
   rate: (placeId: string, score: number, review: string, details: RatingDetails) => void;
@@ -93,6 +108,14 @@ export function voteCounts(v: GroupVote): Record<string, number> {
   for (const placeId of Object.values(v.votes)) counts[placeId] = (counts[placeId] ?? 0) + 1;
   return counts;
 }
+
+// Demo answers from the sample users, until messages go through the backend.
+const sampleReplies: Record<string, string[]> = {
+  u1: ['Hi! Have you tried the künefe in Moda yet?', 'Let’s do a meze night this week.', 'Sending you my dessert list!'],
+  u2: ['Selam! If you like kebab, I know a spot in Fatih.', 'Saturday lunch? I’m in.', 'Bring an appetite.'],
+  u3: ['Hey! The fish market in Kadıköy is great this season.', 'Üsküdar for dinner?', 'I’ll save us a table.'],
+  u4: ['Hi! Breakfast in Karaköy on Sunday?', 'Simit first, then coffee.', 'See you there!'],
+};
 
 const Ctx = createContext<Store | null>(null);
 
@@ -145,6 +168,66 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       return { ...s, survey };
     });
   }, []);
+
+  // Phase 2: requests and messages go through the backend. Until then the sample users
+  // accept a request and answer a message after a short delay, so the flow can be tried.
+  const sendFriendRequest = useCallback((userId: string) => {
+    setState((s) => ({ ...s, friendRequests: [...new Set([...(s.friendRequests ?? []), userId])] }));
+    setTimeout(() => {
+      setState((s) =>
+        (s.friendRequests ?? []).includes(userId)
+          ? {
+              ...s,
+              friendRequests: (s.friendRequests ?? []).filter((id) => id !== userId),
+              friends: [...new Set([...(s.friends ?? []), userId])],
+            }
+          : s,
+      );
+    }, 2500);
+  }, []);
+
+  const cancelFriendRequest = useCallback((userId: string) => {
+    setState((s) => ({ ...s, friendRequests: (s.friendRequests ?? []).filter((id) => id !== userId) }));
+  }, []);
+
+  const removeFriend = useCallback((userId: string) => {
+    setState((s) => ({ ...s, friends: (s.friends ?? []).filter((id) => id !== userId) }));
+  }, []);
+
+  const sendMessage = useCallback((userId: string, text: string) => {
+    const msg: Message = { id: `m${Date.now()}`, from: ME, text, at: new Date().toISOString() };
+    setState((s) => {
+      const convo = s.messages?.[userId] ?? [];
+      return { ...s, messages: { ...(s.messages ?? {}), [userId]: [...convo, msg] }, readUpTo: { ...(s.readUpTo ?? {}), [userId]: msg.id } };
+    });
+    setTimeout(() => {
+      setState((s) => {
+        const convo = s.messages?.[userId] ?? [];
+        const replies = sampleReplies[userId] ?? ['Sounds great!'];
+        const mineSoFar = convo.filter((m) => m.from === ME).length;
+        const reply: Message = { id: `m${Date.now()}`, from: userId, text: replies[(mineSoFar - 1) % replies.length], at: new Date().toISOString() };
+        return { ...s, messages: { ...(s.messages ?? {}), [userId]: [...convo, reply] } };
+      });
+    }, 1800);
+  }, []);
+
+  const markRead = useCallback((userId: string) => {
+    setState((s) => {
+      const last = s.messages?.[userId]?.at(-1)?.id;
+      if (!last || s.readUpTo?.[userId] === last) return s;
+      return { ...s, readUpTo: { ...(s.readUpTo ?? {}), [userId]: last } };
+    });
+  }, []);
+
+  const unreadFrom = useCallback(
+    (userId: string) => {
+      const convo = state.messages?.[userId] ?? [];
+      const seen = state.readUpTo?.[userId];
+      const i = seen ? convo.findIndex((m) => m.id === seen) : -1;
+      return convo.slice(i + 1).filter((m) => m.from !== ME).length;
+    },
+    [state.messages, state.readUpTo],
+  );
 
   const toggleFollow = useCallback((userId: string) => {
     setState((s) => ({
@@ -230,6 +313,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       routes: allRoutes,
       ready,
       addPlace,
+      friends: state.friends ?? [],
+      friendRequests: state.friendRequests ?? [],
+      sendFriendRequest,
+      cancelFriendRequest,
+      removeFriend,
+      messages: state.messages ?? {},
+      sendMessage,
+      markRead,
+      unreadFrom,
       surveys,
       answerSurvey,
       rate,
@@ -243,7 +335,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       closeVote,
       resetAll,
     }),
-    [state, allPlaces, allRoutes, ready, addPlace, surveys, answerSurvey, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
+    [state, allPlaces, allRoutes, ready, addPlace, sendFriendRequest, cancelFriendRequest, removeFriend, sendMessage, markRead, unreadFrom, surveys, answerSurvey, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

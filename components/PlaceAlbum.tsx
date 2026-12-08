@@ -4,11 +4,10 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 
 import type { Place } from '@/src/data/sample';
 import { pickPlacePhotos } from '@/src/pickPhoto';
-import type { GooglePlace } from '@/src/places/google';
 import { PlacePhoto, useStore } from '@/src/state/AppStore';
 import { colors, radius } from '@/src/theme';
 
-import { PlacePhotos } from './PlacePhotos';
+import { GoogleMapsPhotosButton, PlacePhotos } from './PlacePhotos';
 
 // Adds photos to a place's album. The place is saved too, in case it came from Google.
 export function useAddPlacePhotos(place: Place) {
@@ -31,8 +30,9 @@ export function useAddPlacePhotos(place: Place) {
   return { add, busy };
 }
 
-// The photo part of a place card: people's own photos first, Google's only when there are none.
-export function PlaceAlbum({ place, google }: { place: Place; google?: GooglePlace }) {
+// The photo part of a place card: people's own photos, plus a link to the place's photos on
+// Google Maps (opened outside the app, so Google photos cost us nothing).
+export function PlaceAlbum({ place }: { place: Place }) {
   const { placePhotos } = useStore();
   const photos = placePhotos[place.id] ?? [];
   const { add, busy } = useAddPlacePhotos(place);
@@ -41,7 +41,7 @@ export function PlaceAlbum({ place, google }: { place: Place; google?: GooglePla
   if (photos.length === 0) {
     return (
       <View style={{ gap: 8 }}>
-        <PlacePhotos place={place} google={google} />
+        <PlacePhotos place={place} />
         <Pressable accessibilityRole="button" onPress={add} style={styles.addWide}>
           <Text style={styles.addWideText}>{busy ? 'Adding…' : '+ Add photos'}</Text>
           <Text style={styles.addHint}>Be the first to share a photo of this place</Text>
@@ -71,6 +71,7 @@ export function PlaceAlbum({ place, google }: { place: Place; google?: GooglePla
           </Pressable>
         ))}
       </ScrollView>
+      <GoogleMapsPhotosButton place={place} />
       <PhotoViewer photos={photos} index={open} onIndex={setOpen} placeId={place.id} />
     </View>
   );

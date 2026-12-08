@@ -1,10 +1,12 @@
-// Google Places API (New): real restaurants and their photos.
+// Google Places API (New): real restaurants (names, addresses, positions).
 // Turned on by EXPO_PUBLIC_GOOGLE_MAPS_API_KEY (see .env.example). Without a key the app
 // keeps using the sample places in src/data/sample.ts.
-// Billing: each search and each photo is a paid call after Google's free monthly usage,
-// so results are cached for the session and photos load only when a place is opened.
-// Google's terms: show photo authors and "Google Maps" next to Google content, and keep only
-// the place id long term. The name and position saved with a rating are a stopgap until the
+// Billing: each search is a paid call after Google's free monthly usage, so results are
+// cached for the session. The field mask asks only for Pro-tier fields: no photos (each photo
+// is billed on its own) and no Google rating (it moves the call to the dearer Enterprise tier).
+// For photos the place card opens the place in Google Maps instead (googleMapsLink, free).
+// Google's terms: show "Google Maps" next to Google content, and keep only the place id
+// long term. The name and position saved with a rating are a stopgap until the
 // backend (phase 2) refreshes them from the id.
 
 import type { Place } from '@/src/data/sample';
@@ -14,20 +16,14 @@ const BASE = 'https://places.googleapis.com/v1';
 
 export const googleEnabled = KEY.length > 0;
 
-export type GooglePhoto = { name: string; authors: { name: string; uri?: string }[] };
-
 export type GooglePlace = {
   googlePlaceId: string;
   name: string;
   address: string;
   latitude: number;
   longitude: number;
-  rating?: number;
-  ratingCount?: number;
   primaryType?: string;
   country: string;
-  mapsUri?: string;
-  photos: GooglePhoto[];
 };
 
 const FIELDS = [
@@ -36,12 +32,8 @@ const FIELDS = [
   'formattedAddress',
   'shortFormattedAddress',
   'location',
-  'rating',
-  'userRatingCount',
   'primaryTypeDisplayName',
   'addressComponents',
-  'googleMapsUri',
-  'photos',
 ];
 
 type Raw = {
@@ -50,12 +42,8 @@ type Raw = {
   formattedAddress?: string;
   shortFormattedAddress?: string;
   location?: { latitude: number; longitude: number };
-  rating?: number;
-  userRatingCount?: number;
   primaryTypeDisplayName?: { text: string };
   addressComponents?: { shortText: string; types: string[] }[];
-  googleMapsUri?: string;
-  photos?: { name: string; authorAttributions?: { displayName: string; uri?: string }[] }[];
 };
 
 function toPlace(r: Raw): GooglePlace {
@@ -65,15 +53,8 @@ function toPlace(r: Raw): GooglePlace {
     address: r.shortFormattedAddress ?? r.formattedAddress ?? '',
     latitude: r.location?.latitude ?? 0,
     longitude: r.location?.longitude ?? 0,
-    rating: r.rating,
-    ratingCount: r.userRatingCount,
     primaryType: r.primaryTypeDisplayName?.text,
     country: r.addressComponents?.find((c) => c.types.includes('country'))?.shortText ?? 'TR',
-    mapsUri: r.googleMapsUri,
-    photos: (r.photos ?? []).slice(0, 5).map((p) => ({
-      name: p.name,
-      authors: (p.authorAttributions ?? []).map((a) => ({ name: a.displayName, uri: a.uri })),
-    })),
   };
 }
 
@@ -155,9 +136,12 @@ export function placeDetails(googlePlaceId: string) {
   }).then((list) => list[0]);
 }
 
-// An image URL for <Image source={{ uri }} />. Google redirects it to the photo.
-export function photoUrl(photo: GooglePhoto, maxWidth = 800) {
-  return `${BASE}/${photo.name}/media?maxWidthPx=${maxWidth}&key=${KEY}`;
+// Opens the place in Google Maps (app or website), where people can see its photos and
+// reviews. A plain Maps URL: no API key and no charge. Works for sample places too, by name.
+export function googleMapsLink(place: Pick<Place, 'name' | 'area' | 'googlePlaceId'>) {
+  const query = encodeURIComponent([place.name, place.area].filter(Boolean).join(', '));
+  const id = place.googlePlaceId ? `&query_place_id=${encodeURIComponent(place.googlePlaceId)}` : '';
+  return `https://www.google.com/maps/search/?api=1&query=${query}${id}`;
 }
 
 // What we keep when someone rates a Google place: the id plus what the map needs.

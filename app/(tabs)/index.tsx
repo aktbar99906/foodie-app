@@ -139,6 +139,7 @@ export default function HomeScreen() {
                   {selectedGoogle.address}
                   {selectedGoogle.primaryType ? ` · ${selectedGoogle.primaryType}` : ''}
                 </Text>
+                <Text style={[text.meta, { fontSize: 11 }]}>Place info: Google Maps</Text>
               </View>
               <Button
                 label="Rate it"
@@ -149,7 +150,7 @@ export default function HomeScreen() {
                 }}
               />
             </View>
-            <PlaceAlbum key={selectedGoogle.googlePlaceId} place={toAppPlace(selectedGoogle)} google={selectedGoogle} />
+            <PlaceAlbum key={selectedGoogle.googlePlaceId} place={toAppPlace(selectedGoogle)} />
           </Card>
         </ScrollView>
       ) : selectedPlace && selectedRating ? (

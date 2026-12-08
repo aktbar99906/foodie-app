@@ -149,7 +149,7 @@ export default function HomeScreen() {
                 }}
               />
             </View>
-            <PlacePhotos place={toAppPlace(selectedGoogle)} google={selectedGoogle} />
+            <PlacePhotos key={selectedGoogle.googlePlaceId} place={toAppPlace(selectedGoogle)} google={selectedGoogle} />
           </Card>
         </ScrollView>
       ) : selectedPlace && selectedRating ? (
@@ -168,7 +168,7 @@ export default function HomeScreen() {
                 <RatingDetailsView details={selectedRating.details} country={selectedPlace.country} />
               </View>
             </View>
-            <PlacePhotos place={selectedPlace} />
+            <PlacePhotos key={selectedPlace.id} place={selectedPlace} />
           </Card>
         </ScrollView>
       ) : (

@@ -29,6 +29,8 @@ export function PlacePhotos({ place, google }: { place: Place; google?: GooglePl
   const failed = !!mine?.failed;
 
   const photos = loaded?.photos ?? [];
+  // Each photo Google serves is billed, so show one and load more only when asked.
+  const [shown, setShown] = useState(1);
   if (photos.length === 0) {
     const note = !googleEnabled
       ? 'Photos appear once Google Maps is connected.'
@@ -50,7 +52,7 @@ export function PlacePhotos({ place, google }: { place: Place; google?: GooglePl
   return (
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {photos.map((p) => (
+        {photos.slice(0, shown).map((p) => (
           <View key={p.name}>
             <Image source={{ uri: photoUrl(p, 600) }} style={styles.photo} accessibilityLabel={`Photo of ${place.name}`} />
             {p.authors[0] && (
@@ -60,6 +62,11 @@ export function PlacePhotos({ place, google }: { place: Place; google?: GooglePl
             )}
           </View>
         ))}
+        {photos.length > shown && (
+          <Pressable accessibilityRole="button" onPress={() => setShown(photos.length)} style={styles.more}>
+            <Text style={styles.moreText}>+{photos.length - shown} more photos</Text>
+          </Pressable>
+        )}
       </ScrollView>
       <View style={styles.footer}>
         {loaded?.rating != null && (
@@ -80,6 +87,8 @@ export function PlacePhotos({ place, google }: { place: Place; google?: GooglePl
 }
 
 const styles = StyleSheet.create({
+  more: { width: 120, height: 140, borderRadius: 14, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  moreText: { fontWeight: '700', color: colors.text },
   photo: { width: 200, height: 140, borderRadius: 14, backgroundColor: colors.border },
   credit: { fontSize: 11, color: colors.muted, marginTop: 4 },
   photoCredit: { width: 200, fontSize: 11, color: colors.muted, marginTop: 3 },

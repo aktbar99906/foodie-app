@@ -15,7 +15,7 @@ export default function GamesScreen() {
       <Card style={styles.groupCard}>
         <Text style={styles.groupTitle}>Group vote</Text>
         <Text style={[text.body, { color: '#FFFFFF' }]}>
-          Can&apos;t agree where to eat? Pick 3 to 5 places, your friends vote, the winner opens on the map.
+          Can&apos;t agree where to eat? Type 3 places, your friends vote, the winner opens on the map.
         </Text>
         <Button label="Start a group vote" variant="outline" onPress={() => router.push('/create-vote')} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
       </Card>

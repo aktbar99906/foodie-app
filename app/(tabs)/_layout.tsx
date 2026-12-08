@@ -1,8 +1,9 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { View, type ColorValue } from 'react-native';
 
 import { LogoMark, Wordmark } from '@/components/brand';
+import { Button } from '@/components/ui';
 
 import { colors } from '@/src/theme';
 
@@ -31,6 +32,9 @@ export default function TabLayout() {
         options={{
           title: 'Map',
           tabBarLabel: 'Home',
+          headerRight: () => (
+            <Button label="Add rate" onPress={() => router.push('/rate')} style={{ marginRight: 12, minHeight: 38, paddingHorizontal: 14 }} />
+          ),
           headerTitle: () => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <LogoMark size={34} />

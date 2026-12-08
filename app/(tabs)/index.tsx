@@ -113,7 +113,6 @@ export default function HomeScreen() {
           <Chip label="Me" active={filter === 'me'} onPress={() => setFilter('me')} />
           <Chip label="Friends" active={filter === 'friends'} onPress={() => setFilter('friends')} />
         </View>
-        <Button label="+ Rate" onPress={() => router.push('/rate')} />
       </View>
       <View style={[styles.chips, { flexWrap: 'wrap' }]}>
         {NEEDS.map((n) => (

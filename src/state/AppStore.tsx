@@ -37,6 +37,7 @@ type Saved = {
   votes: GroupVote[];
   extraPlaces?: Place[]; // real places from Google that I rated or opened
   survey?: SurveyAnswers; // my taste survey, filled in from Profile
+  dishPhotos?: Record<string, Record<string, string>>; // game id -> dish name -> photo
   friends?: string[]; // user ids
   friendRequests?: string[]; // requests I sent that are not answered yet
   messages?: Record<string, Message[]>; // user id -> our conversation, oldest first
@@ -51,6 +52,7 @@ type Store = Saved & {
   places: Place[];
   ready: boolean;
   addPlace: (place: Place) => void;
+  setDishPhoto: (gameId: string, dishName: string, photo: string | undefined) => void;
   friends: string[];
   friendRequests: string[];
   sendFriendRequest: (userId: string) => void;
@@ -110,6 +112,9 @@ export function voteCounts(v: GroupVote): Record<string, number> {
 }
 
 // Demo answers from the sample users, until messages go through the backend.
+// Sample friends until real friend lists come from the backend.
+const initialFriends = ['u1', 'u2'];
+
 const sampleReplies: Record<string, string[]> = {
   u1: ['Hi! Have you tried the künefe in Moda yet?', 'Let’s do a meze night this week.', 'Sending you my dessert list!'],
   u2: ['Selam! If you like kebab, I know a spot in Fatih.', 'Saturday lunch? I’m in.', 'Bring an appetite.'],
@@ -160,6 +165,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setDishPhoto = useCallback((gameId: string, dishName: string, photo: string | undefined) => {
+    setState((s) => {
+      const forGame = { ...(s.dishPhotos?.[gameId] ?? {}) };
+      if (photo) forGame[dishName] = photo;
+      else delete forGame[dishName];
+      return { ...s, dishPhotos: { ...(s.dishPhotos ?? {}), [gameId]: forGame } };
+    });
+  }, []);
+
   const answerSurvey = useCallback((questionId: string, answer: Answer | undefined) => {
     setState((s) => {
       const survey = { ...(s.survey ?? {}) };
@@ -179,7 +193,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           ? {
               ...s,
               friendRequests: (s.friendRequests ?? []).filter((id) => id !== userId),
-              friends: [...new Set([...(s.friends ?? []), userId])],
+              friends: [...new Set([...(s.friends ?? initialFriends), userId])],
             }
           : s,
       );
@@ -191,7 +205,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const removeFriend = useCallback((userId: string) => {
-    setState((s) => ({ ...s, friends: (s.friends ?? []).filter((id) => id !== userId) }));
+    setState((s) => ({ ...s, friends: (s.friends ?? initialFriends).filter((id) => id !== userId) }));
   }, []);
 
   const sendMessage = useCallback((userId: string, text: string) => {
@@ -302,6 +316,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const allPlaces = useMemo(() => [...samplePlaces, ...guidePlaces, ...(state.extraPlaces ?? [])], [state.extraPlaces]);
   const allRoutes = useMemo(() => [...state.routes, ...guideRoutes], [state.routes]);
 
+  const allGames = useMemo(
+    () =>
+      state.games.map((g) => {
+        const photos = state.dishPhotos?.[g.id];
+        return photos ? { ...g, dishes: g.dishes.map((d) => ({ ...d, photo: photos[d.name] ?? d.photo })) } : g;
+      }),
+    [state.games, state.dishPhotos],
+  );
   const surveys = useMemo(() => ({ ...sampleSurveys, [ME]: state.survey ?? {} }), [state.survey]);
 
   const value = useMemo<Store>(
@@ -311,9 +333,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       users: sampleUsers,
       places: allPlaces,
       routes: allRoutes,
+      games: allGames,
+      setDishPhoto,
       ready,
       addPlace,
-      friends: state.friends ?? [],
+      friends: state.friends ?? initialFriends,
       friendRequests: state.friendRequests ?? [],
       sendFriendRequest,
       cancelFriendRequest,
@@ -335,7 +359,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       closeVote,
       resetAll,
     }),
-    [state, allPlaces, allRoutes, ready, addPlace, sendFriendRequest, cancelFriendRequest, removeFriend, sendMessage, markRead, unreadFrom, surveys, answerSurvey, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
+    [state, allPlaces, allRoutes, allGames, setDishPhoto, ready, addPlace, sendFriendRequest, cancelFriendRequest, removeFriend, sendMessage, markRead, unreadFrom, surveys, answerSurvey, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

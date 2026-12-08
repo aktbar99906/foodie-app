@@ -42,6 +42,7 @@ function RootStack() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="rate" options={{ presentation: 'modal', title: 'Rate a place' }} />
         <Stack.Screen name="game/[id]" options={{ title: 'Play' }} />
+        <Stack.Screen name="game-photos/[id]" options={{ title: 'Dish photos' }} />
         <Stack.Screen name="create-game" options={{ presentation: 'modal', title: 'Create a game' }} />
         <Stack.Screen name="route/[id]" options={{ title: 'Route' }} />
         <Stack.Screen name="create-route" options={{ presentation: 'modal', title: 'Create a route' }} />

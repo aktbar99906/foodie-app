@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui';
 import type { Dish } from '@/src/data/sample';
@@ -113,6 +113,7 @@ export default function PlayGame() {
         {roundName(round.length)} · match {index / 2 + 1} of {round.length / 2}
       </Text>
       <Text style={styles.h1}>Which would you eat?</Text>
+      <Button label="Add or change dish photos" variant="quiet" onPress={() => router.push(`/game-photos/${game.id}`)} />
       <DishCard dish={a} onPress={() => pick(a)} />
       <View style={styles.vs}>
         <Text style={styles.vsText}>VS</Text>
@@ -129,8 +130,10 @@ function DishCard({ dish, onPress }: { dish: Dish; onPress: () => void }) {
       accessibilityLabel={`Choose ${dish.name}`}
       onPress={onPress}
       style={({ pressed }) => [styles.dish, { backgroundColor: dish.color, opacity: pressed ? 0.85 : 1 }]}>
+      {dish.photo && <Image source={{ uri: dish.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />}
+      {dish.photo && <View style={styles.shade} />}
       <Text style={styles.dishName}>{dish.name}</Text>
-      <Text style={styles.dishNote}>Photo goes here</Text>
+      {!dish.photo && <Text style={styles.dishNote}>No photo yet</Text>}
     </Pressable>
   );
 }
@@ -138,11 +141,12 @@ function DishCard({ dish, onPress }: { dish: Dish; onPress: () => void }) {
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 14, alignItems: 'center', maxWidth: 560, width: '100%', alignSelf: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  shade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20,10,12,0.35)' },
   kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', color: colors.accent },
   h1: { fontSize: 28, fontWeight: '700', color: colors.text, textAlign: 'center' },
   h2: { fontSize: 24, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  dish: { alignSelf: 'stretch', height: 200, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  dishName: { color: '#FFFFFF', fontSize: 26, fontWeight: '700' },
+  dish: { alignSelf: 'stretch', height: 200, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' },
+  dishName: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
   dishNote: { color: '#FFFFFF', opacity: 0.85, fontSize: 12 },
   vs: {
     width: 48,

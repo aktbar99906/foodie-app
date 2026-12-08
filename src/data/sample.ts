@@ -44,7 +44,7 @@ export type User = {
   color: string;
 };
 
-export type Dish = { name: string; color: string };
+export type Dish = { name: string; color: string; photo?: string }; // photo: URL or data URI
 
 export type Game = {
   id: string;

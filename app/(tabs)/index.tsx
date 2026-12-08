@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { PlacePhotos } from '@/components/PlacePhotos';
+import { PlaceAlbum } from '@/components/PlaceAlbum';
 import PlacesMap from '@/components/PlacesMap';
 import type { MapPin } from '@/components/PlacesMap.types';
 import { RatingDetailsView } from '@/components/RatingDetailsView';
@@ -149,7 +149,7 @@ export default function HomeScreen() {
                 }}
               />
             </View>
-            <PlacePhotos key={selectedGoogle.googlePlaceId} place={toAppPlace(selectedGoogle)} google={selectedGoogle} />
+            <PlaceAlbum key={selectedGoogle.googlePlaceId} place={toAppPlace(selectedGoogle)} google={selectedGoogle} />
           </Card>
         </ScrollView>
       ) : selectedPlace && selectedRating ? (
@@ -168,7 +168,7 @@ export default function HomeScreen() {
                 <RatingDetailsView details={selectedRating.details} country={selectedPlace.country} />
               </View>
             </View>
-            <PlacePhotos key={selectedPlace.id} place={selectedPlace} />
+            <PlaceAlbum key={selectedPlace.id} place={selectedPlace} />
           </Card>
         </ScrollView>
       ) : (
@@ -206,6 +206,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   selected: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  cardScroll: { maxHeight: 340, flexGrow: 0 },
+  cardScroll: { maxHeight: 380, flexGrow: 0 },
   hint: { textAlign: 'center', color: colors.muted, fontSize: 14, paddingVertical: 12 },
 });

@@ -38,6 +38,7 @@ type Saved = {
   extraPlaces?: Place[]; // real places from Google that I rated or opened
   survey?: SurveyAnswers; // my taste survey, filled in from Profile
   dishPhotos?: Record<string, Record<string, string>>; // game id -> dish name -> photo
+  placePhotos?: Record<string, PlacePhoto[]>; // place id -> album, newest first
   friends?: string[]; // user ids
   friendRequests?: string[]; // requests I sent that are not answered yet
   messages?: Record<string, Message[]>; // user id -> our conversation, oldest first
@@ -45,6 +46,7 @@ type Saved = {
 };
 
 export type Message = { id: string; from: string; text: string; at: string };
+export type PlacePhoto = { id: string; uri: string; by: string; at: string };
 
 type Store = Saved & {
   me: User;
@@ -53,6 +55,9 @@ type Store = Saved & {
   ready: boolean;
   addPlace: (place: Place) => void;
   setDishPhoto: (gameId: string, dishName: string, photo: string | undefined) => void;
+  placePhotos: Record<string, PlacePhoto[]>;
+  addPlacePhotos: (placeId: string, uris: string[]) => void;
+  removePlacePhoto: (placeId: string, photoId: string) => void;
   friends: string[];
   friendRequests: string[];
   sendFriendRequest: (userId: string) => void;
@@ -172,6 +177,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       else delete forGame[dishName];
       return { ...s, dishPhotos: { ...(s.dishPhotos ?? {}), [gameId]: forGame } };
     });
+  }, []);
+
+  const addPlacePhotos = useCallback((placeId: string, uris: string[]) => {
+    const now = Date.now();
+    const added: PlacePhoto[] = uris.map((uri, i) => ({ id: `ph${now}-${i}`, uri, by: ME, at: new Date().toISOString() }));
+    setState((s) => ({
+      ...s,
+      placePhotos: { ...(s.placePhotos ?? {}), [placeId]: [...added.reverse(), ...(s.placePhotos?.[placeId] ?? [])] },
+    }));
+  }, []);
+
+  const removePlacePhoto = useCallback((placeId: string, photoId: string) => {
+    setState((s) => ({
+      ...s,
+      placePhotos: { ...(s.placePhotos ?? {}), [placeId]: (s.placePhotos?.[placeId] ?? []).filter((p) => p.id !== photoId) },
+    }));
   }, []);
 
   const answerSurvey = useCallback((questionId: string, answer: Answer | undefined) => {
@@ -335,6 +356,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       routes: allRoutes,
       games: allGames,
       setDishPhoto,
+      placePhotos: state.placePhotos ?? {},
+      addPlacePhotos,
+      removePlacePhoto,
       ready,
       addPlace,
       friends: state.friends ?? initialFriends,
@@ -359,7 +383,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       closeVote,
       resetAll,
     }),
-    [state, allPlaces, allRoutes, allGames, setDishPhoto, ready, addPlace, sendFriendRequest, cancelFriendRequest, removeFriend, sendMessage, markRead, unreadFrom, surveys, answerSurvey, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
+    [state, allPlaces, allRoutes, allGames, setDishPhoto, addPlacePhotos, removePlacePhoto, ready, addPlace, sendFriendRequest, cancelFriendRequest, removeFriend, sendMessage, markRead, unreadFrom, surveys, answerSurvey, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -1,0 +1,14 @@
+# Netlify web deploy of the Expo app.
+# Set EXPO_PUBLIC_GOOGLE_MAPS_API_KEY under Site configuration > Environment variables.
+[build]
+  command = "npx expo export -p web"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# expo-router handles every path in the browser.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

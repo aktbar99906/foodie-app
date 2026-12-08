@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, SectionTitle, text } from '@/components/ui';
 import { ME } from '@/src/data/sample';
@@ -51,7 +51,9 @@ export default function GamesScreen() {
           <Card key={g.id} style={styles.row}>
             <View style={styles.thumb}>
               {g.dishes.slice(0, 4).map((d) => (
-                <View key={d.name} style={[styles.thumbCell, { backgroundColor: d.color }]} />
+                <View key={d.name} style={[styles.thumbCell, { backgroundColor: d.color, overflow: 'hidden' }]}>
+                  {d.photo && <Image source={{ uri: d.photo }} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />}
+                </View>
               ))}
             </View>
             <View style={{ flex: 1 }}>

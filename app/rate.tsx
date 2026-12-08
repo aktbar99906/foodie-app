@@ -2,12 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Button, text } from '@/components/ui';
+import { PlaceCover } from '@/components/brand';
+import { Button, Icon, text } from '@/components/ui';
 import { PRICE_LEVELS, priceLabel, PriceLevel } from '@/src/currency';
 import { ME } from '@/src/data/sample';
 import { googleEnabled, GooglePlace, searchRestaurants, toAppPlace } from '@/src/places/google';
 import { useStore } from '@/src/state/AppStore';
-import { colors } from '@/src/theme';
+import { colors, radius, scoreTier, shadow } from '@/src/theme';
 
 // The questionnaire, one question group per step.
 const STEPS = ['Overall rating', 'Location', 'Value for money', 'Details'] as const;
@@ -70,6 +71,13 @@ export default function RateScreen() {
     }
   };
 
+  // Opened from a place card ("Rate again"): start from my earlier answers, once.
+  const [prefilled, setPrefilled] = useState(false);
+  if (startPlace && !prefilled) {
+    setPrefilled(true);
+    choose(startPlace);
+  }
+
   const detailsDone = playground !== null && parking !== null && priceLevel !== null && vegan !== null && glutenFree !== null;
   const last = step === STEPS.length - 1;
 
@@ -102,6 +110,7 @@ export default function RateScreen() {
           <Text style={styles.label}>Restaurant</Text>
           {chosen ? (
             <View style={styles.chosen}>
+              <PlaceCover cuisine={chosen.cuisine} height={48} compact style={{ width: 48, borderRadius: 12 }} />
               <View style={{ flex: 1 }}>
                 <Text style={text.title}>{chosen.name}</Text>
                 <Text style={text.meta}>
@@ -112,23 +121,34 @@ export default function RateScreen() {
             </View>
           ) : (
             <>
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search restaurants"
-                placeholderTextColor="#78716C"
-                style={styles.input}
-                accessibilityLabel="Search restaurants"
-              />
+              <View style={styles.searchBox}>
+                <Icon ios="magnifyingglass" android="search" size={20} color={colors.muted} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search restaurants"
+                  placeholderTextColor="#78716C"
+                  style={styles.searchInput}
+                  accessibilityLabel="Search restaurants"
+                />
+              </View>
               {searching && <Text style={text.meta}>Searching Google Maps…</Text>}
-              {matches.map((p) => (
-                <Pressable key={p.id} accessibilityRole="button" onPress={() => choose(p.id)} style={styles.result}>
-                  <Text style={text.title}>{p.name}</Text>
-                  <Text style={text.meta}>
-                    {p.area} · {p.cuisine}
-                  </Text>
-                </Pressable>
-              ))}
+              {matches.slice(0, query ? 20 : 6).map((p) => {
+                const old = ratings.find((r) => r.placeId === p.id && r.userId === ME);
+                return (
+                  <Pressable key={p.id} accessibilityRole="button" onPress={() => choose(p.id)} style={styles.result}>
+                    <PlaceCover cuisine={p.cuisine} height={44} compact style={{ width: 44, borderRadius: 12 }} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={text.title}>{p.name}</Text>
+                      <Text style={[text.meta, { marginTop: 1 }]}>
+                        {p.area} · {p.cuisine}
+                      </Text>
+                    </View>
+                    {old && <Text style={styles.rated}>You gave {old.score}</Text>}
+                  </Pressable>
+                );
+              })}
+              {!query && matches.length > 6 && <Text style={text.meta}>Type to find more places.</Text>}
             </>
           )}
           <ScorePicker label="How would you rate it overall?" value={score} onChange={setScore} />
@@ -195,10 +215,16 @@ const YES_NO = [
 function ScorePicker({ label, hint, value, onChange }: { label: string; hint?: string; value: number; onChange: (n: number) => void }) {
   return (
     <>
-      <Text style={styles.label}>
-        {label} {value} / 10
-      </Text>
-      {hint && <Text style={text.meta}>{hint}</Text>}
+      <View style={styles.scoreHead}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.label}>{label}</Text>
+          {hint && <Text style={text.meta}>{hint}</Text>}
+        </View>
+        <View style={{ alignItems: 'center' }}>
+          <Text style={[styles.big, { color: scoreTier(value).color }]}>{value}</Text>
+          <Text style={[styles.bigTier, { color: scoreTier(value).color }]}>{scoreTier(value).label}</Text>
+        </View>
+      </View>
       <View style={styles.scores}>
         {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
           <Pressable
@@ -207,7 +233,7 @@ function ScorePicker({ label, hint, value, onChange }: { label: string; hint?: s
             accessibilityLabel={`${n} out of 10`}
             accessibilityState={{ selected: value === n }}
             onPress={() => onChange(n)}
-            style={[styles.score, value === n && styles.on]}>
+            style={[styles.score, value === n && { backgroundColor: scoreTier(n).color, borderColor: scoreTier(n).color }]}>
             <Text style={{ fontWeight: '700', color: value === n ? '#FFFFFF' : colors.text }}>{n}</Text>
           </Pressable>
         ))}
@@ -262,10 +288,26 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
-  result: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  result: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  rated: { fontSize: 12, fontWeight: '800', color: colors.accent },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    ...shadow.card,
+  },
+  searchInput: { flex: 1, height: '100%', fontSize: 15, color: colors.text, outlineWidth: 0 } as object,
+  scoreHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
+  big: { fontSize: 38, fontWeight: '900', lineHeight: 42 },
+  bigTier: { fontSize: 12, fontWeight: '800' },
   chosen: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: 1,

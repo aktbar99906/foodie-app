@@ -121,22 +121,22 @@ export default function UserScreen() {
       {theirs.map((r) => {
         const p = places.find((x) => x.id === r.placeId);
         return (
-          <View key={r.id} style={styles.rating}>
+          <Card key={r.id} style={styles.rating}>
             <View>
-              <PlaceCover cuisine={p?.cuisine ?? ''} height={56} compact style={{ width: 56 }} />
+              <PlaceCover cuisine={p?.cuisine ?? ''} height={64} compact style={{ width: 64 }} />
               <View style={{ position: 'absolute', right: -6, bottom: -6 }}>
-                <ScoreBadge score={String(r.score)} size={28} color={colors.friend} />
+                <ScoreBadge score={String(r.score)} size={30} color={colors.friend} />
               </View>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={text.title}>{p?.name}</Text>
-              <Text style={text.meta}>
+              <Text style={[text.meta, { marginTop: 1 }]}>
                 {p?.area} · {r.createdAt}
-                {r.review ? ` · “${r.review}”` : ''}
               </Text>
+              {!!r.review && <Text style={[text.body, { marginTop: 6 }]}>“{r.review}”</Text>}
               <RatingDetailsView details={r.details} country={p?.country} />
             </View>
-          </View>
+          </Card>
         );
       })}
 
@@ -156,7 +156,7 @@ export default function UserScreen() {
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <Card style={{ flex: 1, alignItems: 'center' }}>
+    <Card style={{ flex: 1, alignItems: 'center', paddingVertical: 10 }}>
       <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>{value}</Text>
       <Text style={text.meta}>{label}</Text>
     </Card>
@@ -164,7 +164,7 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 12, paddingBottom: 40 },
+  content: { padding: 16, gap: 12, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' },
   banner: { backgroundColor: colors.friend, borderRadius: 22, padding: 16, gap: 12, overflow: 'hidden' },
   blob: { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: colors.saffron, opacity: 0.45, right: -80, top: -100 },
   head: { flexDirection: 'row', gap: 14, alignItems: 'center' },
@@ -179,6 +179,6 @@ const styles = StyleSheet.create({
   loveText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 10 },
   stats: { flexDirection: 'row', gap: 10 },
-  rating: { flexDirection: 'row', gap: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  rating: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   routeCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

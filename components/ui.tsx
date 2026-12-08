@@ -1,7 +1,9 @@
 import { ReactNode, useState } from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
 
-import { colors, radius } from '@/src/theme';
+import { SymbolView } from 'expo-symbols';
+
+import { colors, radius, shadow, type } from '@/src/theme';
 
 type ButtonProps = {
   label: string;
@@ -55,8 +57,8 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 
 export function ScoreBadge({ score, color = colors.accent, size = 44 }: { score: string; color?: string; size?: number }) {
   return (
-    <View style={[styles.badge, { width: size, height: size, backgroundColor: color, borderRadius: size / 4 }]}>
-      <Text style={[styles.badgeText, { fontSize: size / 2.6 }]}>{score}</Text>
+    <View style={[styles.badge, { width: size, height: size, backgroundColor: color, borderRadius: size / 3.2 }]}>
+      <Text style={[styles.badgeText, { fontSize: size / 2.4, fontWeight: '900' }]}>{score}</Text>
     </View>
   );
 }
@@ -71,6 +73,113 @@ export function Avatar({ name, color, size = 44 }: { name: string; color: string
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <Text style={styles.section}>{children}</Text>;
+}
+
+// A section heading with an optional line under it and an action on the right ("See all", "+ Route").
+export function SectionHeader({
+  title,
+  subtitle,
+  action,
+  onAction,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={styles.sectionHead}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.section}>{title}</Text>
+        {!!subtitle && <Text style={styles.sectionSub}>{subtitle}</Text>}
+      </View>
+      {action && onAction && (
+        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8} style={styles.sectionAction}>
+          <Text style={styles.sectionActionText}>{action}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+// Material Symbols on web and Android, SF Symbols on iPhone.
+export function Icon({ ios, android, size = 20, color = colors.text }: { ios: string; android: string; size?: number; color?: string }) {
+  return <SymbolView name={{ ios, android, web: android } as any} tintColor={color} size={size} />;
+}
+
+// A round button with only an icon, e.g. message or close.
+export function IconButton({
+  ios,
+  android,
+  label,
+  onPress,
+  tone = 'light',
+  size = 40,
+}: {
+  ios: string;
+  android: string;
+  label: string;
+  onPress: () => void;
+  tone?: 'light' | 'dark' | 'accent';
+  size?: number;
+}) {
+  const bg = tone === 'dark' ? colors.dark : tone === 'accent' ? colors.accent : colors.surface;
+  const fg = tone === 'light' ? colors.text : '#FFFFFF';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' },
+        tone === 'light' && { borderWidth: 1, borderColor: colors.border },
+        pressed && { opacity: 0.7 },
+      ]}>
+      <Icon ios={ios} android={android} size={size * 0.5} color={fg} />
+    </Pressable>
+  );
+}
+
+// Two to four options in one pill, e.g. Everyone / Me / Friends.
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  style,
+}: {
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[styles.segment, style]} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable
+            key={o.id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.id)}
+            style={[styles.segmentItem, on && styles.segmentOn]}>
+            <Text style={[styles.segmentText, on && { color: colors.text }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// A small tag, e.g. "Vegan" or "₺₺".
+export function Tag({ label, tone = 'plain' }: { label: string; tone?: 'plain' | 'good' | 'warm' }) {
+  const bg = tone === 'good' ? '#E3F1EE' : tone === 'warm' ? '#FDEFD9' : colors.soft;
+  const fg = tone === 'good' ? colors.friend : tone === 'warm' ? '#9A5B00' : colors.text;
+  return (
+    <View style={[styles.tag, { backgroundColor: bg }]}>
+      <Text style={[styles.tagText, { color: fg }]}>{label}</Text>
+    </View>
+  );
 }
 
 export const text = StyleSheet.create({
@@ -88,20 +197,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { fontSize: 15, fontWeight: '700' },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, justifyContent: 'center' },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, justifyContent: 'center' },
   chipOn: { backgroundColor: colors.dark, borderColor: colors.dark },
-  chipOff: { backgroundColor: colors.surface, borderColor: colors.inputBorder },
+  chipOff: { backgroundColor: colors.surface, borderColor: colors.border },
   chipText: { fontSize: 13, fontWeight: '600' },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(241,226,211,0.7)',
     padding: 14,
+    ...shadow.card,
   },
   badge: { alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontWeight: '700' },
-  section: { fontSize: 19, fontWeight: '700', color: colors.text, marginTop: 8 },
+  section: { ...type.h2 },
+  sectionHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 14 },
+  sectionSub: { fontSize: 13, color: colors.muted, marginTop: 2, lineHeight: 18 },
+  sectionAction: { paddingVertical: 4 },
+  sectionActionText: { color: colors.accent, fontWeight: '800', fontSize: 14 },
+  segment: { flexDirection: 'row', backgroundColor: '#F3E6DA', borderRadius: radius.pill, padding: 3 },
+  segmentItem: { flex: 1, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  segmentOn: { backgroundColor: colors.surface, ...shadow.card },
+  segmentText: { fontSize: 13, fontWeight: '700', color: colors.muted },
+  tag: { borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
+  tagText: { fontSize: 12, fontWeight: '700' },
 });
 
 type FieldProps = {

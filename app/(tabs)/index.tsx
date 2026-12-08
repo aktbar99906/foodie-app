@@ -1,20 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { PlacePhotos } from '@/components/PlacePhotos';
 import PlacesMap from '@/components/PlacesMap';
 import type { MapPin } from '@/components/PlacesMap.types';
 import { RatingDetailsView } from '@/components/RatingDetailsView';
 import { Button, Card, Chip, ScoreBadge, text } from '@/components/ui';
 import { ME } from '@/src/data/sample';
 import { meetsAll, Need, NEEDS, placeNeeds } from '@/src/logic/filters';
+import { googleEnabled, GooglePlace, nearbyRestaurants, toAppPlace } from '@/src/places/google';
 import { useStore } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
 type Filter = 'everyone' | 'me' | 'friends';
 
 export default function HomeScreen() {
-  const { ratings, places, follows, users } = useStore();
+  const { ratings, places, follows, users, addPlace } = useStore();
   // ?place=p4 opens the map on one place, e.g. the winner of a group vote.
   const { place: focusId } = useLocalSearchParams<{ place?: string }>();
   const [filter, setFilter] = useState<Filter>('everyone');
@@ -30,6 +32,16 @@ export default function HomeScreen() {
       setNeeds([]);
     }
   }
+
+  // Real restaurants from Google Maps around the city centre, shown as grey pins until rated.
+  const [nearby, setNearby] = useState<GooglePlace[]>([]);
+  const [googleError, setGoogleError] = useState(false);
+  useEffect(() => {
+    if (!googleEnabled) return;
+    nearbyRestaurants(41.025, 28.985)
+      .then(setNearby)
+      .catch(() => setGoogleError(true));
+  }, []);
 
   const needsByPlace = useMemo(() => placeNeeds(ratings), [ratings]);
   const toggleNeed = (n: Need) => setNeeds((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
@@ -66,6 +78,24 @@ export default function HomeScreen() {
     });
   }, [ratings, places, follows, filter, needs, needsByPlace, focusId]);
 
+  // Google places nobody I follow has rated yet. Hidden while a filter needs rating answers.
+  const googlePins = useMemo(() => {
+    if (filter !== 'everyone' || needs.length > 0) return [];
+    const taken = new Set(pins.map((p) => places.find((pl) => pl.id === p.id)?.googlePlaceId).filter(Boolean));
+    return nearby
+      .filter((g) => !taken.has(g.googlePlaceId))
+      .map<MapPin>((g) => ({
+        id: `g:${g.googlePlaceId}`,
+        name: g.name,
+        latitude: g.latitude,
+        longitude: g.longitude,
+        score: '+',
+        mine: false,
+        color: '#78716C',
+      }));
+  }, [nearby, pins, places, filter, needs]);
+
+  const selectedGoogle = nearby.find((g) => `g:${g.googlePlaceId}` === selectedId && !pins.some((p) => p.id === selectedId));
   const selectedPin = pins.find((p) => p.id === selectedId);
   const selectedRating = selectedPin ? ratings.find((r) => r.id === selectedPin.ratingId) : undefined;
   const selectedPlace = selectedPin ? places.find((p) => p.id === selectedPin.id) : undefined;
@@ -92,29 +122,61 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.mapBox}>
-        <PlacesMap pins={pins} selectedId={selectedId} onSelect={setSelectedId} />
+        <PlacesMap pins={[...googlePins, ...pins]} selectedId={selectedId} onSelect={setSelectedId} />
         <View style={styles.legend}>
           <Legend color={colors.accent} label="My ratings" />
           <Legend color={colors.friend} label="Friends' ratings" />
+          {googlePins.length > 0 && <Legend color="#78716C" label="Not rated yet" />}
         </View>
       </View>
 
-      {selectedPlace && selectedRating ? (
-        <Card style={styles.selected}>
-          <ScoreBadge score={String(selectedRating.score)} color={selectedPin?.mine ? colors.accent : colors.friend} size={52} />
-          <View style={{ flex: 1 }}>
-            <Text style={text.title}>{selectedPlace.name}</Text>
-            <Text style={text.meta}>
-              {selectedPlace.area} · {selectedPlace.cuisine}
-            </Text>
-            <Text style={[text.body, { marginTop: 6 }]}>
-              {who}: “{selectedRating.review}”
-            </Text>
-            <RatingDetailsView details={selectedRating.details} country={selectedPlace.country} />
-          </View>
-        </Card>
+      {selectedGoogle ? (
+        <ScrollView style={styles.cardScroll}>
+          <Card style={{ gap: 10 }}>
+            <View style={styles.selected}>
+              <View style={{ flex: 1 }}>
+                <Text style={text.title}>{selectedGoogle.name}</Text>
+                <Text style={text.meta}>
+                  {selectedGoogle.address}
+                  {selectedGoogle.primaryType ? ` · ${selectedGoogle.primaryType}` : ''}
+                </Text>
+              </View>
+              <Button
+                label="Rate it"
+                onPress={() => {
+                  const place = toAppPlace(selectedGoogle);
+                  addPlace(place);
+                  router.push({ pathname: '/rate', params: { place: place.id } });
+                }}
+              />
+            </View>
+            <PlacePhotos place={toAppPlace(selectedGoogle)} google={selectedGoogle} />
+          </Card>
+        </ScrollView>
+      ) : selectedPlace && selectedRating ? (
+        <ScrollView style={styles.cardScroll}>
+          <Card style={{ gap: 10 }}>
+            <View style={styles.selected}>
+              <ScoreBadge score={String(selectedRating.score)} color={selectedPin?.mine ? colors.accent : colors.friend} size={52} />
+              <View style={{ flex: 1 }}>
+                <Text style={text.title}>{selectedPlace.name}</Text>
+                <Text style={text.meta}>
+                  {selectedPlace.area} · {selectedPlace.cuisine}
+                </Text>
+                <Text style={[text.body, { marginTop: 6 }]}>
+                  {who}: “{selectedRating.review}”
+                </Text>
+                <RatingDetailsView details={selectedRating.details} country={selectedPlace.country} />
+              </View>
+            </View>
+            <PlacePhotos place={selectedPlace} />
+          </Card>
+        </ScrollView>
       ) : (
-        <Text style={styles.hint}>{pins.length === 0 ? 'No places match these filters yet.' : 'Tap a pin to see the rating.'}</Text>
+        <Text style={styles.hint}>
+          {pins.length + googlePins.length === 0 ? 'No places match these filters yet.' : 'Tap a pin to see the place.'}
+          {googleError ? ' Could not load places from Google.' : ''}
+        </Text>
       )}
     </View>
   );
@@ -145,5 +207,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   selected: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  cardScroll: { maxHeight: 340, flexGrow: 0 },
   hint: { textAlign: 'center', color: colors.muted, fontSize: 14, paddingVertical: 12 },
 });

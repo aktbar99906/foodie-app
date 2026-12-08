@@ -32,6 +32,7 @@ type Saved = {
   routes: Route[];
   savedRoutes: string[]; // route ids I saved
   votes: GroupVote[];
+  extraPlaces?: Place[]; // real places from Google that I rated or opened
 };
 
 type Store = Saved & {
@@ -39,6 +40,7 @@ type Store = Saved & {
   users: User[];
   places: Place[];
   ready: boolean;
+  addPlace: (place: Place) => void;
   rate: (placeId: string, score: number, review: string, details: RatingDetails) => void;
   toggleFollow: (userId: string) => void;
   createGame: (title: string, dishes: Dish[]) => Game;
@@ -121,6 +123,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const addPlace = useCallback((place: Place) => {
+    setState((s) => {
+      const extra = s.extraPlaces ?? [];
+      if (extra.some((p) => p.id === place.id)) return s;
+      return { ...s, extraPlaces: [...extra, place] };
+    });
+  }, []);
+
   const toggleFollow = useCallback((userId: string) => {
     setState((s) => ({
       ...s,
@@ -191,13 +201,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(() => setState(defaults), []);
 
+  const allPlaces = useMemo(() => [...samplePlaces, ...(state.extraPlaces ?? [])], [state.extraPlaces]);
+
   const value = useMemo<Store>(
     () => ({
       ...state,
       me: sampleUsers.find((u) => u.id === ME)!,
       users: sampleUsers,
-      places: samplePlaces,
+      places: allPlaces,
       ready,
+      addPlace,
       rate,
       toggleFollow,
       createGame,
@@ -209,7 +222,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       closeVote,
       resetAll,
     }),
-    [state, ready, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
+    [state, allPlaces, ready, addPlace, rate, toggleFollow, createGame, recordWin, createRoute, toggleSaveRoute, createVote, castVote, closeVote, resetAll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -31,8 +31,8 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-<title>Foodie</title>
-<meta name="claude:search" content="Foodie web app: a restaurant rating app for food lovers with a map of rated places, food comparison games, an explore feed of foodies and routes, and a user profile. Runs in the browser on sample data, like a phone app in a narrow column." />
+<title>Eat&amp;Meet</title>
+<meta name="claude:search" content="Eat&amp;Meet web app: a restaurant rating app for food lovers with a map of rated places, food comparison games, an explore feed of foodies and routes, and a user profile. Runs in the browser on sample data, like a phone app in a narrow column." />
 <style>
 html,body{height:100%;margin:0}
 body{overflow:hidden;background:#FFF8F1}
@@ -46,7 +46,7 @@ try { history.replaceState(null, '', '/'); } catch (e) {}
 <body>
 <noscript>You need to enable JavaScript to run this app.</noscript>
 <div id="root"></div>
-<!-- Foodie v${version} -->
+<!-- Eat&Meet v${version} -->
 <script>
 ${js}
 </script>

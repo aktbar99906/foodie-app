@@ -15,7 +15,7 @@ export default function Welcome() {
             <View key={c} style={[styles.tile, { backgroundColor: c }]} />
           ))}
         </View>
-        <Text style={styles.logo}>Foodie</Text>
+        <Text style={styles.logo}>{'Eat&Meet'}</Text>
         <Text style={styles.tagline}>Rate the places you love, see where your friends eat, and settle food debates.</Text>
       </View>
       <View style={styles.actions}>

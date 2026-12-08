@@ -12,6 +12,7 @@ export type Place = {
   country: string; // ISO code, e.g. TR. Decides the currency symbol for price level.
   latitude: number;
   longitude: number;
+  googlePlaceId?: string; // set for real places found on Google Maps
 };
 
 export type Rating = {

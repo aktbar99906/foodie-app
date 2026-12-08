@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, text } from '@/components/ui';
 import { PRICE_LEVELS, priceLabel, PriceLevel } from '@/src/currency';
 import { ME } from '@/src/data/sample';
+import { googleEnabled, GooglePlace, searchRestaurants, toAppPlace } from '@/src/places/google';
 import { useStore } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
@@ -12,10 +13,12 @@ import { colors } from '@/src/theme';
 const STEPS = ['Overall rating', 'Location', 'Value for money', 'Details'] as const;
 
 export default function RateScreen() {
-  const { places, ratings, rate } = useStore();
+  const { places, ratings, rate, addPlace } = useStore();
+  // ?place=g:... opens the form on a place picked on the map.
+  const { place: startPlace } = useLocalSearchParams<{ place?: string }>();
   const [step, setStep] = useState(0);
   const [query, setQuery] = useState('');
-  const [placeId, setPlaceId] = useState<string | null>(null);
+  const [placeId, setPlaceId] = useState<string | null>(startPlace ?? null);
   const [score, setScore] = useState(8);
   const [location, setLocation] = useState(8);
   const [value, setValue] = useState(8);
@@ -26,9 +29,28 @@ export default function RateScreen() {
   const [glutenFree, setGlutenFree] = useState<boolean | null>(null);
   const [review, setReview] = useState('');
 
-  // Phase 2: this search calls Google Places so any restaurant in the world can be rated.
-  const matches = places.filter((p) => `${p.name} ${p.area} ${p.cuisine}`.toLowerCase().includes(query.toLowerCase()));
-  const chosen = places.find((p) => p.id === placeId);
+  // With a Google key, the search finds any restaurant on Google Maps; otherwise the sample places.
+  const [found, setFound] = useState<{ q: string; list: GooglePlace[] }>({ q: '', list: [] });
+  const q = query.trim();
+  useEffect(() => {
+    if (!googleEnabled || q.length < 3) return;
+    let live = true;
+    const t = setTimeout(() => {
+      searchRestaurants(q, { latitude: 41.015, longitude: 28.999 })
+        .then((list) => live && setFound({ q, list }))
+        .catch(() => live && setFound({ q, list: [] }));
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [q]);
+  const searching = googleEnabled && q.length >= 3 && found.q !== q;
+  const googleResults = found.q === q ? found.list : [];
+  const matches = googleEnabled
+    ? googleResults.map(toAppPlace)
+    : places.filter((p) => `${p.name} ${p.area} ${p.cuisine}`.toLowerCase().includes(query.toLowerCase()));
+  const chosen = places.find((p) => p.id === placeId) ?? matches.find((p) => p.id === placeId);
 
   // Picking a place I already rated fills in my earlier answers, so I can update them.
   const choose = (id: string) => {
@@ -53,6 +75,7 @@ export default function RateScreen() {
 
   const save = () => {
     if (!placeId || playground === null || parking === null || priceLevel === null || vegan === null || glutenFree === null) return;
+    if (chosen?.googlePlaceId) addPlace(chosen);
     rate(placeId, score, review.trim(), { location, value, playground, parking, priceLevel, vegan, glutenFree });
     router.back();
   };
@@ -97,6 +120,7 @@ export default function RateScreen() {
                 style={styles.input}
                 accessibilityLabel="Search restaurants"
               />
+              {searching && <Text style={text.meta}>Searching Google Maps…</Text>}
               {matches.map((p) => (
                 <Pressable key={p.id} accessibilityRole="button" onPress={() => choose(p.id)} style={styles.result}>
                   <Text style={text.title}>{p.name}</Text>

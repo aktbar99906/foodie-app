@@ -76,8 +76,10 @@ export default function PlayGame() {
     return (
       <ScrollView contentContainerStyle={styles.content} style={{ backgroundColor: colors.background }}>
         <Stack.Screen options={{ title: game.title }} />
-        <Text style={styles.kicker}>Your winner</Text>
+        <Text style={styles.kicker}>🏆 Your winner</Text>
         <View style={[styles.champ, { backgroundColor: champion.color }]}>
+          {champion.photo && <Image source={{ uri: champion.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />}
+          {champion.photo && <View style={styles.shade} />}
           <Text style={styles.champText}>{champion.name}</Text>
         </View>
         <Text style={styles.h2}>{champion.name} wins!</Text>
@@ -112,13 +114,19 @@ export default function PlayGame() {
       <Text style={styles.kicker}>
         {roundName(round.length)} · match {index / 2 + 1} of {round.length / 2}
       </Text>
+      <View style={styles.dots} accessibilityLabel={`Match ${index / 2 + 1} of ${round.length / 2}`}>
+        {Array.from({ length: round.length / 2 }, (_, i) => (
+          <View key={i} style={[styles.dot, i < index / 2 && styles.dotDone, i === index / 2 && styles.dotNow]} />
+        ))}
+      </View>
       <Text style={styles.h1}>Which would you eat?</Text>
-      <Button label="Add or change dish photos" variant="quiet" onPress={() => router.push(`/game-photos/${game.id}`)} />
+      <Text style={styles.sub}>Tap the one you would order right now.</Text>
       <DishCard dish={a} onPress={() => pick(a)} />
       <View style={styles.vs}>
         <Text style={styles.vsText}>VS</Text>
       </View>
       <DishCard dish={b} onPress={() => pick(b)} />
+      <Button label="Add or change dish photos" variant="quiet" onPress={() => router.push(`/game-photos/${game.id}`)} />
     </ScrollView>
   );
 }
@@ -133,6 +141,7 @@ function DishCard({ dish, onPress }: { dish: Dish; onPress: () => void }) {
       {dish.photo && <Image source={{ uri: dish.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />}
       {dish.photo && <View style={styles.shade} />}
       <Text style={styles.dishName}>{dish.name}</Text>
+      {!dish.photo && <View style={styles.dishBlob} />}
       {!dish.photo && <Text style={styles.dishNote}>No photo yet</Text>}
     </Pressable>
   );
@@ -143,9 +152,15 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   shade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20,10,12,0.35)' },
   kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', color: colors.accent },
-  h1: { fontSize: 28, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  h1: { fontSize: 28, fontWeight: '900', color: colors.text, textAlign: 'center', letterSpacing: -0.5 },
+  sub: { fontSize: 14, color: colors.muted, marginTop: -8, marginBottom: 4 },
+  dots: { flexDirection: 'row', gap: 6 },
+  dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: colors.border },
+  dotDone: { backgroundColor: colors.saffron },
+  dotNow: { backgroundColor: colors.accent, width: 34 },
+  dishBlob: { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: '#FFFFFF', opacity: 0.1, right: -60, top: -80 },
   h2: { fontSize: 24, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  dish: { alignSelf: 'stretch', height: 200, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' },
+  dish: { alignSelf: 'stretch', height: 210, borderRadius: 24, alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' },
   dishName: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
   dishNote: { color: '#FFFFFF', opacity: 0.85, fontSize: 12 },
   vs: {
@@ -161,6 +176,6 @@ const styles = StyleSheet.create({
     borderColor: colors.background,
   },
   vsText: { color: '#FFFFFF', fontWeight: '800' },
-  champ: { width: 220, height: 220, borderRadius: 110, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  champ: { width: 220, height: 220, borderRadius: 110, alignItems: 'center', justifyContent: 'center', padding: 20, overflow: 'hidden', borderWidth: 6, borderColor: colors.saffron },
   champText: { color: '#FFFFFF', fontSize: 28, fontWeight: '700', textAlign: 'center' },
 });

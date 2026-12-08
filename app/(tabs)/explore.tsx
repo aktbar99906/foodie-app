@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PlaceCover } from '@/components/brand';
-import { Avatar, Button, Card, Chip, SectionTitle, text } from '@/components/ui';
+import { Avatar, Button, Card, Chip, Icon, IconButton, SectionHeader, text } from '@/components/ui';
 import { GUIDE } from '@/src/data/guideRoutes';
 import { ME } from '@/src/data/sample';
 import { meetsAll, Need, NEEDS, placeNeeds } from '@/src/logic/filters';
@@ -11,7 +11,7 @@ import { pickedForYou } from '@/src/logic/recommend';
 import { MIN_SHARED, tasteTwins } from '@/src/logic/tasteTwins';
 import { placeStats, useStore } from '@/src/state/AppStore';
 import { progress } from '@/src/survey/questions';
-import { colors, radius } from '@/src/theme';
+import { colors, radius, scoreTier, shadow, type } from '@/src/theme';
 
 const CONFIDENCE = { low: 'early match', medium: 'good match', high: 'strong match' };
 
@@ -83,35 +83,45 @@ export default function ExploreScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
-      <View style={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
         {NEEDS.map((n) => (
           <Chip key={n.id} label={n.label} active={needs.includes(n.id)} onPress={() => toggleNeed(n.id)} />
         ))}
-      </View>
+      </ScrollView>
 
-      <SectionTitle>Picked for you</SectionTitle>
+      <SectionHeader title="Picked for you" subtitle={picks.length > 0 ? 'Places you have not tried yet that fit your taste.' : undefined} />
       {picks.length === 0 ? (
-        <Card style={{ gap: 10, backgroundColor: '#FFF9EE', borderColor: colors.saffron }}>
-          <Text style={text.body}>
-            {surveyDone < 5
-              ? 'Take the taste survey on your profile and we will pick places for you.'
-              : 'No new picks for these filters yet.'}
-          </Text>
-          {surveyDone < 5 && <Button label="Take the taste survey" onPress={() => router.push('/taste-survey')} />}
-        </Card>
+        <View style={styles.prompt}>
+          <View style={styles.promptIcon}>
+            <Icon ios="sparkles" android="auto_awesome" size={24} color={colors.dark} />
+          </View>
+          <View style={{ flex: 1, gap: 8 }}>
+            <Text style={styles.promptTitle}>{surveyDone < 5 ? 'Tell us what you love' : 'No new picks for these filters'}</Text>
+            <Text style={styles.promptBody}>
+              {surveyDone < 5
+                ? 'Answer a few taste questions and we will pick places you have not tried yet.'
+                : 'Try removing a filter to see more places.'}
+            </Text>
+            {surveyDone < 5 && (
+              <Pressable accessibilityRole="button" onPress={() => router.push('/taste-survey')} style={styles.promptButton}>
+                <Text style={styles.promptButtonText}>Take the taste survey</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail} style={styles.bleed}>
           {picks.map((p) => (
             <Pressable key={p.place.id} accessibilityRole="button" onPress={() => openOnMap(p.place.id)} style={styles.pickCard}>
-              <PlaceCover cuisine={p.place.cuisine} height={110} />
-              <View style={{ padding: 10, gap: 2 }}>
+              <PlaceCover cuisine={p.place.cuisine} height={120} style={{ borderRadius: 0 }} />
+              <View style={{ padding: 12, gap: 2 }}>
                 <Text style={text.title} numberOfLines={1}>
                   {p.place.name}
                 </Text>
-                <Text style={text.meta} numberOfLines={1}>
+                <Text style={[text.meta, { marginTop: 0 }]} numberOfLines={1}>
                   {p.place.area} · {p.place.cuisine}
                 </Text>
-                <Text style={[text.meta, { color: colors.accent }]} numberOfLines={2}>
+                <Text style={styles.why} numberOfLines={2}>
                   {p.why}
                 </Text>
               </View>
@@ -120,13 +130,12 @@ export default function ExploreScreen() {
         </ScrollView>
       )}
 
-      <SectionTitle>Your taste twins</SectionTitle>
-      <Text style={text.meta}>
-        People who rank places like you, love the same food, and eat in the same price range.{' '}
-        <Text style={styles.link} accessibilityRole="button" onPress={() => setShowHow(!showHow)}>
-          {showHow ? 'Hide' : 'How matching works'}
-        </Text>
-      </Text>
+      <SectionHeader
+        title="Your taste twins"
+        subtitle="People who rank places like you, love the same food and eat in the same price range."
+        action={showHow ? 'Hide' : 'How it works'}
+        onAction={() => setShowHow(!showHow)}
+      />
       {showHow && (
         <Card style={{ gap: 6 }}>
           <Text style={text.body}>• Score agreement (50%): on places you both rated, do you rank them alike? Strict and generous raters are evened out, and location and value scores count too.</Text>
@@ -145,26 +154,29 @@ export default function ExploreScreen() {
         if (!u) return null;
         const following = follows.includes(u.id);
         const picks = t.picks.filter((p) => fits(p.placeId)).slice(0, 3);
+        const first = u.name.split(' ')[0];
         return (
-          <Card key={t.userId} style={{ gap: 10 }}>
+          <Card key={t.userId} style={{ gap: 12 }}>
             <Pressable accessibilityRole="link" onPress={() => router.push(`/user/${u.id}`)} style={styles.row}>
-              <Avatar name={u.name} color={u.color} />
+              <Avatar name={u.name} color={u.color} size={52} />
               <View style={{ flex: 1 }}>
-                <Text style={[text.title, styles.nameLink]}>{u.name}</Text>
-                <Text style={text.meta}>
-                  {t.shared} places in common · {CONFIDENCE[t.confidence]} · @{u.handle}
+                <Text style={text.title}>{u.name}</Text>
+                <Text style={[text.meta, { marginTop: 1 }]}>
+                  @{u.handle} · {t.shared} places in common
                 </Text>
+                <Text style={styles.confidence}>{CONFIDENCE[t.confidence]}</Text>
               </View>
-              <View style={styles.match}>
-                <Text style={styles.matchValue}>{t.similarity}%</Text>
-                <Text style={styles.matchLabel}>match</Text>
+              <View style={styles.ring}>
+                <Text style={styles.ringValue}>{t.similarity}%</Text>
+                <Text style={styles.ringLabel}>match</Text>
               </View>
             </Pressable>
             <View style={{ gap: 4 }}>
               {t.reasons.slice(0, 3).map((r) => (
-                <Text key={r.text} style={text.body}>
-                  ✓ {r.text}
-                </Text>
+                <View key={r.text} style={styles.reason}>
+                  <Icon ios="checkmark.circle.fill" android="check_circle" size={16} color={colors.friend} />
+                  <Text style={[text.body, { flex: 1 }]}>{r.text}</Text>
+                </View>
               ))}
               <Text
                 style={styles.link}
@@ -184,16 +196,22 @@ export default function ExploreScreen() {
             </View>
             {picks.length > 0 ? (
               <View style={{ gap: 6 }}>
-                <Text style={styles.small}>{u.name.split(' ')[0]} recommends</Text>
-                {picks.map((p) => (
-                  <Pressable key={p.placeId} accessibilityRole="button" onPress={() => openOnMap(p.placeId)} style={styles.pick}>
-                    <Text style={[text.body, { flex: 1 }]}>{placeName(p.placeId)}</Text>
-                    <Text style={styles.pickScore}>{p.score}</Text>
-                  </Pressable>
-                ))}
+                <Text style={styles.small}>{first} recommends</Text>
+                <View style={styles.pickChips}>
+                  {picks.map((p) => (
+                    <Pressable key={p.placeId} accessibilityRole="button" onPress={() => openOnMap(p.placeId)} style={styles.pick}>
+                      <Text style={styles.pickName} numberOfLines={1}>
+                        {placeName(p.placeId)}
+                      </Text>
+                      <View style={[styles.pickScore, { backgroundColor: scoreTier(p.score).color }]}>
+                        <Text style={styles.pickScoreText}>{p.score}</Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
               </View>
             ) : (
-              <Text style={text.meta}>No new picks from {u.name.split(' ')[0]} for these filters.</Text>
+              <Text style={text.meta}>No new picks from {first} for these filters.</Text>
             )}
             <View style={styles.row}>
               {friends.includes(u.id) ? (
@@ -203,138 +221,158 @@ export default function ExploreScreen() {
               ) : (
                 <Button label="Add friend" onPress={() => sendFriendRequest(u.id)} style={{ flex: 1 }} />
               )}
-              <Button label="Message" variant="outline" onPress={() => router.push(`/chat/${u.id}`)} style={{ flex: 1 }} />
-            </View>
-            <View style={styles.row}>
-              <Button label="View profile" variant="quiet" onPress={() => router.push(`/user/${u.id}`)} style={{ flex: 1 }} />
-              <Button label={following ? 'Following' : 'Follow'} variant="quiet" onPress={() => toggleFollow(u.id)} style={{ flex: 1 }} />
+              <Button
+                label={following ? 'Following' : 'Follow'}
+                variant="outline"
+                onPress={() => toggleFollow(u.id)}
+                style={{ flex: 1, borderColor: following ? colors.border : colors.accent }}
+              />
+              <IconButton ios="bubble.left.fill" android="chat_bubble" label={`Message ${first}`} onPress={() => router.push(`/chat/${u.id}`)} size={44} />
             </View>
           </Card>
         );
       })}
 
-      <View style={styles.sectionHead}>
-        <SectionTitle>Foodie routes</SectionTitle>
-        <Button label="+ Route" variant="outline" onPress={() => router.push('/create-route')} />
-      </View>
-      {routes
-        .filter((r) => r.placeIds.every(fits))
-        .map((r) => {
-          const saved = savedRoutes.includes(r.id);
-          const creator = r.creatorId === ME ? 'you' : r.creatorId === GUIDE ? 'Eat&Meet guide' : `@${userOf(r.creatorId)?.handle}`;
-          return (
-            <Card key={r.id} style={{ gap: 8 }}>
-              <Pressable accessibilityRole="link" onPress={() => router.push(`/route/${r.id}`)} style={{ gap: 6 }}>
-                <Text style={text.title}>{r.title}</Text>
-                <Text style={text.meta}>
-                  {r.placeIds.length} stops · by {creator}
-                </Text>
+      <SectionHeader title="Foodie routes" subtitle="Walks from one great stop to the next." action="+ Route" onAction={() => router.push('/create-route')} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail} style={styles.bleed}>
+        {routes
+          .filter((r) => r.placeIds.every(fits))
+          .map((r) => {
+            const saved = savedRoutes.includes(r.id);
+            const creator = r.creatorId === ME ? 'you' : r.creatorId === GUIDE ? 'Eat&Meet guide' : `@${userOf(r.creatorId)?.handle}`;
+            return (
+              <Pressable key={r.id} accessibilityRole="link" onPress={() => router.push(`/route/${r.id}`)} style={styles.routeCard}>
                 <View style={styles.strip}>
-                  {r.placeIds.map((id, n) => (
+                  {r.placeIds.slice(0, 4).map((id, n) => (
                     <View key={id} style={{ flex: 1 }}>
-                      <PlaceCover cuisine={places.find((p) => p.id === id)?.cuisine ?? ''} height={64} compact />
-                      <Text style={styles.stripNum}>{n + 1}</Text>
+                      <PlaceCover cuisine={places.find((p) => p.id === id)?.cuisine ?? ''} height={92} compact style={{ borderRadius: 0 }} />
+                      <View style={styles.stripNum}>
+                        <Text style={styles.stripNumText}>{n + 1}</Text>
+                      </View>
                     </View>
                   ))}
                 </View>
-                <Text style={text.body}>{r.placeIds.map(placeName).join('  →  ')}</Text>
-              </Pressable>
-              <View style={styles.row}>
-                <Button label="See on map" variant="outline" onPress={() => router.push(`/route/${r.id}`)} style={{ flex: 1 }} />
-                <Button
-                  label={saved ? 'Saved' : 'Save'}
-                  variant={saved ? 'outline' : 'primary'}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={saved ? 'Saved, tap to remove' : 'Save route'}
                   onPress={() => toggleSaveRoute(r.id)}
-                  style={{ flex: 1 }}
-                />
+                  style={[styles.save, saved && { backgroundColor: colors.accent }]}>
+                  <Icon ios={saved ? 'bookmark.fill' : 'bookmark'} android={saved ? 'bookmark' : 'bookmark_border'} size={18} color={saved ? '#FFFFFF' : colors.text} />
+                </Pressable>
+                <View style={{ padding: 12, gap: 3 }}>
+                  <Text style={text.title} numberOfLines={2}>
+                    {r.title}
+                  </Text>
+                  <Text style={[text.meta, { marginTop: 0 }]}>
+                    {r.placeIds.length} stops · by {creator}
+                  </Text>
+                  <Text style={styles.stops} numberOfLines={2}>
+                    {r.placeIds.map(placeName).join(' → ')}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+      </ScrollView>
+
+      <SectionHeader title="Most recommended in Istanbul" subtitle="Average score from everyone on Eat&Meet." />
+      {top.length === 0 ? (
+        <Text style={text.meta}>No places match these filters yet.</Text>
+      ) : (
+        <Card style={{ padding: 0 }}>
+          {top.map((p, i) => (
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              onPress={() => openOnMap(p.id)}
+              style={[styles.topRow, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+              <Text style={[styles.rank, i === 0 && { color: colors.saffron }]}>{i + 1}</Text>
+              <PlaceCover cuisine={p.cuisine} height={48} compact style={{ width: 48, borderRadius: 12 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={text.title} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                <Text style={[text.meta, { marginTop: 1 }]} numberOfLines={1}>
+                  {p.area} · {p.cuisine} · {p.count} {p.count === 1 ? 'rating' : 'ratings'}
+                </Text>
               </View>
-            </Card>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={[styles.avg, { color: scoreTier(p.avg).color }]}>{p.avg.toFixed(1)}</Text>
+                <Text style={styles.avgTier}>{scoreTier(p.avg).label}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </Card>
+      )}
+
+      <SectionHeader title="Foodies to follow" />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail} style={styles.bleed}>
+        {foodies.map((u) => {
+          const following = follows.includes(u.id);
+          return (
+            <View key={u.id} style={styles.foodie}>
+              <Pressable accessibilityRole="link" onPress={() => router.push(`/user/${u.id}`)} style={{ alignItems: 'center', gap: 6 }}>
+                <Avatar name={u.name} color={u.color} size={64} />
+                <Text style={[text.title, { textAlign: 'center' }]} numberOfLines={1}>
+                  {u.name}
+                </Text>
+                <Text style={[text.meta, { textAlign: 'center', marginTop: 0 }]} numberOfLines={1}>
+                  @{u.handle} · {u.count} ratings
+                </Text>
+                <Text style={styles.bio} numberOfLines={2}>
+                  {u.bio}
+                </Text>
+              </Pressable>
+              <Button
+                label={following ? 'Following' : 'Follow'}
+                variant={following ? 'outline' : 'primary'}
+                onPress={() => toggleFollow(u.id)}
+                style={{ alignSelf: 'stretch', minHeight: 38 }}
+              />
+            </View>
           );
         })}
-
-      <SectionTitle>Most recommended in Istanbul</SectionTitle>
-      {top.length === 0 && <Text style={text.meta}>No places match these filters yet.</Text>}
-      {top.map((p, i) => (
-        <Pressable key={p.id} accessibilityRole="button" onPress={() => openOnMap(p.id)}>
-          <Card style={styles.row}>
-            <Text style={styles.rank}>{i + 1}</Text>
-            <PlaceCover cuisine={p.cuisine} height={52} compact style={{ width: 52 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={text.title}>{p.name}</Text>
-              <Text style={text.meta}>
-                {p.area} · {p.cuisine} · {p.count} {p.count === 1 ? 'rating' : 'ratings'}
-              </Text>
-            </View>
-            <Text style={styles.avg}>{p.avg.toFixed(1)}</Text>
-          </Card>
-        </Pressable>
-      ))}
-
-      <SectionTitle>Foodies to follow</SectionTitle>
-      {foodies.map((u) => {
-        const following = follows.includes(u.id);
-        return (
-          <View key={u.id} style={styles.row}>
-            <Pressable accessibilityRole="link" onPress={() => router.push(`/user/${u.id}`)} style={[styles.row, { flex: 1 }]}>
-            <Avatar name={u.name} color={u.color} />
-            <View style={{ flex: 1 }}>
-              <Text style={[text.title, styles.nameLink]}>{u.name}</Text>
-              <Text style={text.meta}>
-                @{u.handle} · {u.count} ratings · {u.bio}
-              </Text>
-            </View>
-            </Pressable>
-            <Button
-              label={following ? 'Following' : 'Follow'}
-              variant={following ? 'outline' : 'primary'}
-              onPress={() => toggleFollow(u.id)}
-              style={{ minWidth: 110 }}
-            />
-          </View>
-        );
-      })}
+      </ScrollView>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  nameLink: { textDecorationLine: 'underline', textDecorationColor: colors.border },
-  pickCard: {
-    width: 220,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  strip: { flexDirection: 'row', gap: 6, marginTop: 4 },
-  stripNum: {
-    position: 'absolute',
-    left: 6,
-    top: 6,
-    color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 13,
-  },
-  link: { color: colors.friend, fontWeight: '600', fontSize: 13 },
-  content: { padding: 16, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  rank: { width: 24, fontSize: 18, fontWeight: '700', color: colors.accent },
-  avg: { fontSize: 18, fontWeight: '700', color: colors.text },
-  match: { alignItems: 'center', backgroundColor: colors.friend, borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 10 },
-  matchValue: { color: '#FFFFFF', fontWeight: '800', fontSize: 18 },
-  matchLabel: { color: '#FFFFFF', fontSize: 11 },
-  small: { fontSize: 12, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  pick: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: radius.sm,
-    backgroundColor: colors.background,
-  },
-  pickScore: { fontWeight: '700', color: colors.accent },
+  content: { padding: 16, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 32 },
+  bleed: { marginHorizontal: -16, flexGrow: 0 },
+  chips: { gap: 8, paddingHorizontal: 16 },
+  rail: { gap: 12, paddingHorizontal: 16, paddingVertical: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  prompt: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: radius.lg, backgroundColor: colors.saffron },
+  promptIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
+  promptTitle: { fontSize: 18, fontWeight: '900', color: colors.dark },
+  promptBody: { fontSize: 14, color: colors.dark, lineHeight: 20 },
+  promptButton: { alignSelf: 'flex-start', backgroundColor: colors.dark, borderRadius: radius.pill, height: 40, paddingHorizontal: 16, justifyContent: 'center' },
+  promptButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+  pickCard: { width: 230, backgroundColor: colors.surface, borderRadius: radius.md, overflow: 'hidden', ...shadow.card },
+  why: { fontSize: 13, color: colors.accent, fontWeight: '700', marginTop: 4 },
+  confidence: { ...type.eyebrow, color: colors.friend, marginTop: 3 },
+  ring: { width: 62, height: 62, borderRadius: 31, borderWidth: 4, borderColor: colors.friend, alignItems: 'center', justifyContent: 'center' },
+  ringValue: { fontSize: 16, fontWeight: '900', color: colors.text },
+  ringLabel: { fontSize: 10, color: colors.muted, fontWeight: '700', marginTop: -2 },
+  reason: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  link: { color: colors.friend, fontWeight: '700', fontSize: 13, marginTop: 4 },
+  small: { ...type.eyebrow },
+  pickChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 12, paddingRight: 4, height: 34, borderRadius: radius.pill, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, maxWidth: '100%' },
+  pickName: { fontSize: 13, fontWeight: '700', color: colors.text, flexShrink: 1 },
+  pickScore: { minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  pickScoreText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
+  routeCard: { width: 280, backgroundColor: colors.surface, borderRadius: radius.md, overflow: 'hidden', ...shadow.card },
+  strip: { flexDirection: 'row', gap: 2 },
+  stripNum: { position: 'absolute', left: 6, top: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(42,26,31,0.75)', alignItems: 'center', justifyContent: 'center' },
+  stripNumText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
+  save: { position: 'absolute', right: 8, top: 8, width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.card },
+  stops: { fontSize: 13, color: colors.text, marginTop: 4, lineHeight: 18 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  rank: { width: 22, fontSize: 22, fontWeight: '900', color: colors.accent, textAlign: 'center' },
+  avg: { fontSize: 20, fontWeight: '900' },
+  avgTier: { fontSize: 11, fontWeight: '700', color: colors.muted },
+  foodie: { width: 160, alignItems: 'center', gap: 10, padding: 14, backgroundColor: colors.surface, borderRadius: radius.md, justifyContent: 'space-between', ...shadow.card },
+  bio: { fontSize: 12, color: colors.muted, textAlign: 'center', lineHeight: 16 },
 });

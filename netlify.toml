@@ -1,5 +1,6 @@
 # Netlify web deploy of the Expo app.
-# Set EXPO_PUBLIC_GOOGLE_MAPS_API_KEY under Project configuration > Environment variables.
+# Set EXPO_PUBLIC_GOOGLE_MAPS_API_KEY, EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY
+# under Project configuration > Environment variables (see supabase/README.md).
 [build]
   command = "EXPO_NO_BUNDLE_SPLITTING=1 npx expo export -p web && node scripts/build-android-frame.mjs netlify"
   publish = "dist"

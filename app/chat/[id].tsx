@@ -3,16 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Avatar, Button, text } from '@/components/ui';
-import { ME } from '@/src/data/sample';
-import { useStore } from '@/src/state/AppStore';
+import { useMyId, useStore } from '@/src/state/AppStore';
 import { colors, radius } from '@/src/theme';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 // One conversation with another foodie.
 export default function ChatScreen() {
+  const myId = useMyId();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { users, messages, sendMessage, markRead } = useStore();
+  const { users, messages, sendMessage, markRead, cloud, friends } = useStore();
   const user = users.find((u) => u.id === id);
   const convo = messages[id] ?? [];
   const [draft, setDraft] = useState('');
@@ -26,6 +26,7 @@ export default function ChatScreen() {
 
   if (!user) return <Text style={{ padding: 20 }}>Conversation not found.</Text>;
   const first = user.name.split(' ')[0];
+  const canWrite = !cloud || friends.includes(user.id);
 
   const send = () => {
     const t = draft.trim();
@@ -62,7 +63,7 @@ export default function ChatScreen() {
           </View>
         )}
         {convo.map((m) => {
-          const mine = m.from === ME;
+          const mine = m.from === myId;
           return (
             <View key={m.id} style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
               <Text style={[styles.msg, mine && { color: '#FFFFFF' }]}>{m.text}</Text>
@@ -71,7 +72,12 @@ export default function ChatScreen() {
           );
         })}
       </ScrollView>
-      <View style={styles.composer}>
+      {!canWrite && (
+        <Text style={[text.meta, { textAlign: 'center', padding: 12 }]}>
+          You can message {first} once you are friends. Open their profile and tap Add friend.
+        </Text>
+      )}
+      <View style={[styles.composer, !canWrite && { display: 'none' }]}>
         <TextInput
           value={draft}
           onChangeText={setDraft}

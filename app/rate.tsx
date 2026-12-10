@@ -5,15 +5,15 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { PlaceCover } from '@/components/brand';
 import { Button, Icon, text } from '@/components/ui';
 import { PRICE_LEVELS, priceLabel, PriceLevel } from '@/src/currency';
-import { ME } from '@/src/data/sample';
 import { googleEnabled, GooglePlace, searchRestaurants, toAppPlace } from '@/src/places/google';
-import { useStore } from '@/src/state/AppStore';
+import { useMyId, useStore } from '@/src/state/AppStore';
 import { colors, radius, scoreTier, shadow } from '@/src/theme';
 
 // The questionnaire, one question group per step.
 const STEPS = ['Overall rating', 'Location', 'Value for money', 'Details'] as const;
 
 export default function RateScreen() {
+  const myId = useMyId();
   const { places, ratings, rate, addPlace } = useStore();
   // ?place=g:... opens the form on a place picked on the map.
   const { place: startPlace } = useLocalSearchParams<{ place?: string }>();
@@ -59,7 +59,7 @@ export default function RateScreen() {
   // Picking a place I already rated fills in my earlier answers, so I can update them.
   const choose = (id: string) => {
     setPlaceId(id);
-    const old = ratings.find((r) => r.placeId === id && r.userId === ME);
+    const old = ratings.find((r) => r.placeId === id && r.userId === myId);
     if (!old) return;
     setScore(old.score);
     setReview(old.review);
@@ -143,7 +143,7 @@ export default function RateScreen() {
                 <Text style={text.meta}>No restaurants found on Google Maps for “{q}”.</Text>
               )}
               {matches.slice(0, query ? 20 : 6).map((p) => {
-                const old = ratings.find((r) => r.placeId === p.id && r.userId === ME);
+                const old = ratings.find((r) => r.placeId === p.id && r.userId === myId);
                 return (
                   <Pressable key={p.id} accessibilityRole="button" onPress={() => choose(p.id)} style={styles.result}>
                     <PlaceCover cuisine={p.cuisine} height={44} compact style={{ width: 44, borderRadius: 12 }} />

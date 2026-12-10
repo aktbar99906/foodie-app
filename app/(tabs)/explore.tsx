@@ -5,11 +5,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PlaceCover } from '@/components/brand';
 import { Avatar, Button, Card, Chip, Icon, IconButton, SectionHeader, text } from '@/components/ui';
 import { GUIDE } from '@/src/data/guideRoutes';
-import { ME } from '@/src/data/sample';
 import { meetsAll, Need, NEEDS, placeNeeds } from '@/src/logic/filters';
 import { pickedForYou } from '@/src/logic/recommend';
 import { MIN_SHARED, tasteTwins } from '@/src/logic/tasteTwins';
-import { placeStats, useStore } from '@/src/state/AppStore';
+import { placeStats, useMyId, useStore } from '@/src/state/AppStore';
 import { progress } from '@/src/survey/questions';
 import { colors, radius, scoreTier, shadow, type } from '@/src/theme';
 
@@ -30,6 +29,7 @@ function MatchBar({ label, value }: { label: string; value: number }) {
 const openOnMap = (placeId: string) => router.navigate({ pathname: '/', params: { place: placeId } });
 
 export default function ExploreScreen() {
+  const myId = useMyId();
   const {
     ratings,
     places,
@@ -55,12 +55,12 @@ export default function ExploreScreen() {
   const placeName = (id: string) => places.find((p) => p.id === id)?.name ?? '';
   const userOf = (id: string) => users.find((u) => u.id === id);
 
-  const twins = useMemo(() => tasteTwins(ratings, ME, places, surveys).slice(0, 3), [ratings, places, surveys]);
+  const twins = useMemo(() => tasteTwins(ratings, myId, places, surveys).slice(0, 3), [ratings, places, surveys, myId]);
 
-  const mySurvey = surveys[ME] ?? {};
+  const mySurvey = surveys[myId] ?? {};
   const surveyDone = progress(mySurvey).done;
   const picks = useMemo(
-    () => (surveyDone >= 5 ? pickedForYou(mySurvey, places, ratings, ME, needsByPlace).filter((p) => fits(p.place.id)) : []),
+    () => (surveyDone >= 5 ? pickedForYou(mySurvey, places, ratings, myId, needsByPlace).filter((p) => fits(p.place.id)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mySurvey, surveyDone, places, ratings, needsByPlace, needs],
   );
@@ -78,7 +78,7 @@ export default function ExploreScreen() {
   }, [ratings, places, needs, needsByPlace]);
 
   const foodies = users
-    .filter((u) => u.id !== ME)
+    .filter((u) => u.id !== myId)
     .map((u) => ({ ...u, count: ratings.filter((r) => r.userId === u.id).length }));
 
   return (
@@ -239,7 +239,7 @@ export default function ExploreScreen() {
           .filter((r) => r.placeIds.every(fits))
           .map((r) => {
             const saved = savedRoutes.includes(r.id);
-            const creator = r.creatorId === ME ? 'you' : r.creatorId === GUIDE ? 'Eat&Meet guide' : `@${userOf(r.creatorId)?.handle}`;
+            const creator = r.creatorId === myId ? 'you' : r.creatorId === GUIDE ? 'Eat&Meet guide' : `@${userOf(r.creatorId)?.handle}`;
             return (
               <Pressable key={r.id} accessibilityRole="link" onPress={() => router.push(`/route/${r.id}`)} style={styles.routeCard}>
                 <View style={styles.strip}>

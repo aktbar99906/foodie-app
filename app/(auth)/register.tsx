@@ -17,6 +17,7 @@ export default function Register() {
   const [tried, setTried] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirmSent, setConfirmSent] = useState(false);
 
   const errors = {
     name: !name.trim() ? 'Enter your name.' : '',
@@ -35,8 +36,21 @@ export default function Register() {
     const result = await register({ name, surname, email, password });
     setBusy(false);
     if (!result.ok) setError(result.error);
-    // On success the app switches to the main tabs automatically.
+    else if (result.needsConfirm) setConfirmSent(true);
+    // Otherwise the app switches to the main tabs automatically.
   };
+
+  if (confirmSent) {
+    return (
+      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+        <Text style={styles.title}>Check your email</Text>
+        <Text style={styles.body}>
+          We sent a link to {email.trim()}. Open it to confirm your email, then sign in. If you can’t find it, look in Spam.
+        </Text>
+        <Button label="Go to sign in" onPress={() => router.replace('/sign-in')} />
+      </ScrollView>
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -77,4 +91,6 @@ const styles = StyleSheet.create({
   rules: { gap: 2, marginTop: -6 },
   rule: { fontSize: 13 },
   error: { color: '#B91C1C', fontSize: 14 },
+  title: { fontSize: 22, fontWeight: '700', color: colors.text },
+  body: { fontSize: 15, color: colors.text, lineHeight: 21 },
 });

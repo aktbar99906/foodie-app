@@ -5,9 +5,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PlaceCover } from '@/components/brand';
 import { RatingDetailsView } from '@/components/RatingDetailsView';
 import { Avatar, Button, Card, ScoreBadge, SectionTitle, text } from '@/components/ui';
-import { ME } from '@/src/data/sample';
 import { tasteTwins } from '@/src/logic/tasteTwins';
-import { useStore } from '@/src/state/AppStore';
+import { useMyId, useStore } from '@/src/state/AppStore';
 import { CUISINE_LABEL, cuisineFeelings } from '@/src/survey/questions';
 import { colors } from '@/src/theme';
 
@@ -15,6 +14,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Another foodie's profile: who they are, how well our tastes match, what they rated.
 export default function UserScreen() {
+  const myId = useMyId();
   const { id } = useLocalSearchParams<{ id: string }>();
   const {
     users,
@@ -26,14 +26,17 @@ export default function UserScreen() {
     toggleFollow,
     friends,
     friendRequests,
+    incomingRequests,
+    acceptFriendRequest,
+    declineFriendRequest,
     sendFriendRequest,
     cancelFriendRequest,
     removeFriend,
   } = useStore();
   const user = users.find((u) => u.id === id);
-  const twin = useMemo(() => tasteTwins(ratings, ME, places, surveys).find((t) => t.userId === id), [ratings, places, surveys, id]);
+  const twin = useMemo(() => tasteTwins(ratings, myId, places, surveys).find((t) => t.userId === id), [ratings, places, surveys, id, myId]);
 
-  if (!user || user.id === ME) return <Text style={{ padding: 20 }}>Profile not found.</Text>;
+  if (!user || user.id === myId) return <Text style={{ padding: 20 }}>Profile not found.</Text>;
 
   const theirs = ratings.filter((r) => r.userId === user.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const theirRoutes = routes.filter((r) => r.creatorId === user.id);
@@ -48,6 +51,7 @@ export default function UserScreen() {
   ].slice(0, 5);
   const isFriend = friends.includes(user.id);
   const requested = friendRequests.includes(user.id);
+  const asked = incomingRequests.includes(user.id); // they asked to be my friend
   const following = follows.includes(user.id);
   const first = user.name.split(' ')[0];
 
@@ -63,7 +67,7 @@ export default function UserScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.name}>{user.name}</Text>
             <Text style={styles.meta}>
-              @{user.handle} · {user.city}
+              @{user.handle}{user.city ? ` · ${user.city}` : ''}
             </Text>
             <Text style={[styles.meta, { marginTop: 4 }]}>{user.bio}</Text>
           </View>
@@ -88,15 +92,21 @@ export default function UserScreen() {
       <View style={styles.actions}>
         {isFriend ? (
           <Button label="Friends ✓" variant="outline" onPress={() => removeFriend(user.id)} style={{ flex: 1 }} />
+        ) : asked ? (
+          <>
+            <Button label="Accept request" onPress={() => acceptFriendRequest(user.id)} style={{ flex: 1 }} />
+            <Button label="Decline" variant="outline" onPress={() => declineFriendRequest(user.id)} style={{ flex: 1 }} />
+          </>
         ) : requested ? (
           <Button label="Request sent" variant="outline" onPress={() => cancelFriendRequest(user.id)} style={{ flex: 1 }} />
         ) : (
           <Button label="Add friend" onPress={() => sendFriendRequest(user.id)} style={{ flex: 1 }} />
         )}
-        <Button label="Message" variant="outline" onPress={() => router.push(`/chat/${user.id}`)} style={{ flex: 1 }} />
+        {!asked && <Button label="Message" variant="outline" onPress={() => router.push(`/chat/${user.id}`)} style={{ flex: 1 }} />}
       </View>
       <Button label={following ? 'Following' : 'Follow'} variant="quiet" onPress={() => toggleFollow(user.id)} />
       {requested && <Text style={[text.meta, { textAlign: 'center' }]}>Tap again to cancel the request.</Text>}
+      {asked && <Text style={[text.meta, { textAlign: 'center' }]}>{first} wants to be your friend.</Text>}
 
       {twin && (
         <Card style={{ gap: 6 }}>

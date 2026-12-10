@@ -3,18 +3,18 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, text } from '@/components/ui';
-import { ME } from '@/src/data/sample';
-import { useStore } from '@/src/state/AppStore';
+import { useMyId, useStore } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
 // Tap places in the order you want to visit them. Places you rated come first.
 export default function CreateRoute() {
+  const myId = useMyId();
   const { places, ratings, createRoute } = useStore();
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [stops, setStops] = useState<string[]>([]);
 
-  const rated = new Set(ratings.filter((r) => r.userId === ME).map((r) => r.placeId));
+  const rated = new Set(ratings.filter((r) => r.userId === myId).map((r) => r.placeId));
   const sorted = [...places].sort((a, b) => Number(rated.has(b.id)) - Number(rated.has(a.id)));
   const toggle = (id: string) => setStops((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const ready = title.trim().length > 0 && stops.length >= 2;

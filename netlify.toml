@@ -1,9 +1,11 @@
 # Netlify web deploy of the Expo app.
 # Set EXPO_PUBLIC_GOOGLE_MAPS_API_KEY under Project configuration > Environment variables.
 [build]
-  command = "npx expo export -p web && node scripts/build-android-frame.mjs netlify"
+  command = "EXPO_NO_BUNDLE_SPLITTING=1 npx expo export -p web && node scripts/build-android-frame.mjs netlify"
   publish = "dist"
 
+# One JS bundle, no lazy route chunks: a chunk that fails to load (old cache after a
+# redeploy, or a content blocker) broke the Games tab with "Loading module ... failed".
 [build.environment]
   NODE_VERSION = "22"
 

@@ -43,7 +43,10 @@ export default function HomeScreen() {
     if (!googleEnabled) return;
     nearbyRestaurants(41.025, 28.985)
       .then(setNearby)
-      .catch(() => setGoogleError(true));
+      .catch((e) => {
+        console.warn(e);
+        setGoogleError(true);
+      });
   }, []);
 
   const needsByPlace = useMemo(() => placeNeeds(ratings), [ratings]);

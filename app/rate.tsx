@@ -31,7 +31,7 @@ export default function RateScreen() {
   const [review, setReview] = useState('');
 
   // With a Google key, the search finds any restaurant on Google Maps; otherwise the sample places.
-  const [found, setFound] = useState<{ q: string; list: GooglePlace[] }>({ q: '', list: [] });
+  const [found, setFound] = useState<{ q: string; list: GooglePlace[]; error?: string }>({ q: '', list: [] });
   const q = query.trim();
   useEffect(() => {
     if (!googleEnabled || q.length < 3) return;
@@ -39,7 +39,10 @@ export default function RateScreen() {
     const t = setTimeout(() => {
       searchRestaurants(q, { latitude: 41.015, longitude: 28.999 })
         .then((list) => live && setFound({ q, list }))
-        .catch(() => live && setFound({ q, list: [] }));
+        .catch((e: unknown) => {
+          console.warn(e);
+          if (live) setFound({ q, list: [], error: e instanceof Error ? e.message : String(e) });
+        });
     }, 400);
     return () => {
       live = false;
@@ -133,6 +136,12 @@ export default function RateScreen() {
                 />
               </View>
               {searching && <Text style={text.meta}>Searching Google Maps…</Text>}
+              {!searching && found.q === q && found.error && (
+                <Text style={[text.meta, { color: colors.accent }]}>Google search failed: {found.error}</Text>
+              )}
+              {!searching && found.q === q && !found.error && q.length >= 3 && found.list.length === 0 && (
+                <Text style={text.meta}>No restaurants found on Google Maps for “{q}”.</Text>
+              )}
               {matches.slice(0, query ? 20 : 6).map((p) => {
                 const old = ratings.find((r) => r.placeId === p.id && r.userId === ME);
                 return (

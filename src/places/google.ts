@@ -68,7 +68,15 @@ async function post(path: string, body: object, fields: string[]): Promise<Raw[]
     },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Google Places ${res.status}`);
+  if (!res.ok) {
+    // Keep Google's own reason (e.g. API not enabled, billing, referrer blocked) so it can be shown.
+    let reason = '';
+    try {
+      const err = (await res.json()) as { error?: { status?: string; message?: string } };
+      reason = [err.error?.status, err.error?.message].filter(Boolean).join(': ');
+    } catch {}
+    throw new Error(`Google Places ${res.status}${reason ? ` ${reason}` : ''}`);
+  }
   const json = (await res.json()) as { places?: Raw[] };
   return json.places ?? [];
 }
@@ -131,7 +139,15 @@ export function placeDetails(googlePlaceId: string) {
     const res = await fetch(`${BASE}/places/${googlePlaceId}`, {
       headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': FIELDS.join(',') },
     });
-    if (!res.ok) throw new Error(`Google Places ${res.status}`);
+    if (!res.ok) {
+    // Keep Google's own reason (e.g. API not enabled, billing, referrer blocked) so it can be shown.
+    let reason = '';
+    try {
+      const err = (await res.json()) as { error?: { status?: string; message?: string } };
+      reason = [err.error?.status, err.error?.message].filter(Boolean).join(': ');
+    } catch {}
+    throw new Error(`Google Places ${res.status}${reason ? ` ${reason}` : ''}`);
+  }
     return [toPlace((await res.json()) as Raw)];
   }).then((list) => list[0]);
 }

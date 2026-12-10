@@ -41,3 +41,4 @@ yarn-error.*
 /android
 web-single/
 .env
+web-android/

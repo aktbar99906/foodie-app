@@ -38,7 +38,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "build:web-single": "EXPO_NO_BUNDLE_SPLITTING=1 expo export -p web && node scripts/build-web-single.mjs"
+    "build:web-single": "EXPO_NO_BUNDLE_SPLITTING=1 expo export -p web && node scripts/build-web-single.mjs",
+    "build:android-frame": "npm run build:web-single && node scripts/build-android-frame.mjs"
   },
   "private": true
 }

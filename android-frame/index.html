@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Eat&amp;Meet Android önizleme</title>
+<meta name="claude:search" content="The Eat&amp;Meet restaurant rating app running inside an Android phone frame, as if opened on a phone. Tap through the map, games, explore and profile tabs on the phone screen. A dark Android handset with status bar, punch-hole camera and gesture bar sits on a warm background." />
+<style>
+/* VOICE: a product shown on a desk, calm and real
+   IDEA: an Android handset you hold and tap
+   PICTURE: the phone itself, filling the height
+   COLOUR and TYPE: warm cream / aubergine night, pomegranate accent; Roboto like Android
+   LAYOUT: phone centred, one small caption row under it */
+:root{color-scheme:light dark;--bg:light-dark(#F3E9DE,#1d1418);--ink:light-dark(#2B1B24,#f4e9ee);--mute:light-dark(#7a6670,#b9a6af);--acc:#D2402B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 80% at 50% 0%,light-dark(#fbf4ec,#2a1d23),var(--bg));color:var(--ink);font:14px/1.4 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+#phone{--w:436px;--h:916px;width:var(--w);height:var(--h);flex:none;position:relative;border-radius:52px;padding:12px;
+  background:linear-gradient(145deg,#3a3a3f,#121214 45%,#2a2a2e);box-shadow:0 0 0 2px #5b5b62 inset,0 30px 60px -20px rgba(40,10,20,.55),0 12px 24px -12px rgba(0,0,0,.5);transform-origin:center center}
+#phone::before,#phone::after{content:"";position:absolute;right:-4px;width:4px;border-radius:0 3px 3px 0;background:linear-gradient(90deg,#2a2a2e,#55555c)}
+#phone::before{top:170px;height:64px}
+#phone::after{top:262px;height:120px}
+#screen{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;background:#FFF8F1;display:flex;flex-direction:column}
+#bar{height:32px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;font-size:13px;font-weight:500;color:#2B1B24;background:#FFF8F1;position:relative}
+#cam{position:absolute;left:50%;top:9px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#0b0b0d;box-shadow:0 0 0 2px #1d1d22}
+#icons{display:flex;gap:6px;align-items:center}
+#icons svg{width:15px;height:15px;fill:#2B1B24}
+iframe{flex:1;width:100%;border:0;display:block;background:#FFF8F1}
+#nav{height:22px;flex:none;display:flex;align-items:center;justify-content:center;background:#FFF8F1}
+#nav span{width:110px;height:4px;border-radius:3px;background:#2B1B24;opacity:.75}
+#cap{flex:none;display:flex;gap:14px;align-items:center;padding:10px 16px 14px;color:var(--mute);font-size:13px}
+#cap b{color:var(--ink);font-weight:600}
+button{font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid light-dark(#cdbdb3,#4a3a42);border-radius:999px;padding:7px 14px;cursor:pointer;min-height:34px}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* On a real phone: no frame, the app fills the screen. */
+@media (max-width:500px){
+  #cap{display:none}
+  #phone{width:100vw;height:100dvh;border-radius:0;padding:0;box-shadow:none;background:none;transform:none!important}
+  #phone::before,#phone::after,#bar,#nav{display:none}
+  #screen{border-radius:0}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="phone" aria-label="Android telefon">
+    <div id="screen">
+      <div id="bar"><span id="clock">09:41</span><i id="cam"></i>
+        <span id="icons" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 21 0 8.5C3.3 5.4 7.5 3.5 12 3.5s8.7 1.9 12 5Z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M2 22h20V2Z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M8 3h2V1h4v2h2a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/></svg>
+        </span>
+      </div>
+      <iframe id="app" src="app.html" title="Eat&amp;Meet uygulaması"></iframe>
+      <div id="nav"><span></span></div>
+    </div>
+  </div>
+</div>
+<div id="cap"><span><b>Eat&amp;Meet</b> v__VERSION__ · Android önizleme</span><button id="restart" type="button">Uygulamayı yeniden başlat</button></div>
+<script>
+{
+  const phone = document.getElementById('phone');
+  const fit = () => {
+    if (innerWidth <= 500) { phone.style.transform = ''; return; }
+    const capH = document.getElementById('cap').offsetHeight;
+    const s = Math.min(1, (innerHeight - capH - 16) / 916, (innerWidth - 24) / 436);
+    phone.style.transform = 'scale(' + s + ')';
+    phone.style.margin = (-(916 * (1 - s)) / 2) + 'px ' + (-(436 * (1 - s)) / 2) + 'px';
+  };
+  addEventListener('resize', fit); fit();
+  const clock = document.getElementById('clock');
+  const tick = () => { const d = new Date(); clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  tick(); setInterval(tick, 15000);
+  const app = document.getElementById('app');
+  document.getElementById('restart').addEventListener('click', () => { app.src = 'about:blank'; setTimeout(() => { app.src = 'app.html'; }, 60); });
+}
+</script>
+</body>
+</html>

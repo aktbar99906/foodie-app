@@ -8,15 +8,15 @@ import type { MapPin } from '@/components/PlacesMap.types';
 import { RatingDetailsView } from '@/components/RatingDetailsView';
 import { PlaceCover } from '@/components/brand';
 import { Avatar, Button, Chip, Icon, IconButton, ScoreBadge, Segmented, text } from '@/components/ui';
-import { ME } from '@/src/data/sample';
 import { meetsAll, Need, NEEDS, placeNeeds } from '@/src/logic/filters';
 import { googleEnabled, GooglePlace, nearbyRestaurants, searchRestaurants, toAppPlace } from '@/src/places/google';
-import { useStore } from '@/src/state/AppStore';
+import { useMyId, useStore } from '@/src/state/AppStore';
 import { colors, radius, scoreTier, shadow } from '@/src/theme';
 
 type Filter = 'everyone' | 'me' | 'friends';
 
 export default function HomeScreen() {
+  const myId = useMyId();
   const { ratings, places, follows, users, addPlace, me } = useStore();
   // ?place=p4 opens the map on one place, e.g. the winner of a group vote.
   const { place: focusId } = useLocalSearchParams<{ place?: string }>();
@@ -81,7 +81,7 @@ export default function HomeScreen() {
   const pins = useMemo(() => {
     const visible = ratings.filter((r) => {
       if (!meetsAll(needsByPlace, r.placeId, needs)) return false;
-      const mine = r.userId === ME;
+      const mine = r.userId === myId;
       const friend = follows.includes(r.userId);
       if (r.placeId === focusId && !mine && !friend) return true; // a group pick nobody I follow rated
       if (filter === 'me') return mine;
@@ -91,7 +91,7 @@ export default function HomeScreen() {
     const byPlace = new Map<string, (typeof visible)[number]>();
     for (const r of visible) {
       const cur = byPlace.get(r.placeId);
-      if (!cur || (r.userId === ME && cur.userId !== ME)) byPlace.set(r.placeId, r);
+      if (!cur || (r.userId === myId && cur.userId !== myId)) byPlace.set(r.placeId, r);
     }
     return [...byPlace.values()].flatMap((r) => {
       const place = places.find((p) => p.id === r.placeId);
@@ -103,12 +103,12 @@ export default function HomeScreen() {
         latitude: place.latitude,
         longitude: place.longitude,
         score: String(r.score),
-        mine: r.userId === ME,
+        mine: r.userId === myId,
         ratingId: r.id,
       };
       return [pin];
     });
-  }, [ratings, places, follows, filter, needs, needsByPlace, focusId, q]);
+  }, [ratings, places, follows, filter, needs, needsByPlace, focusId, q, myId]);
 
   // Google places nobody I follow has rated yet. Hidden while a filter needs rating answers.
   const googlePins = useMemo(() => {
@@ -131,11 +131,11 @@ export default function HomeScreen() {
   const selectedPin = pins.find((p) => p.id === selectedId);
   const selectedRating = selectedPin ? ratings.find((r) => r.id === selectedPin.ratingId) : undefined;
   const selectedPlace = selectedPin ? places.find((p) => p.id === selectedPin.id) : undefined;
-  const rater = selectedRating && selectedRating.userId !== ME ? users.find((u) => u.id === selectedRating.userId) : undefined;
-  const who = selectedRating ? (selectedRating.userId === ME ? 'You' : rater?.name) : '';
+  const rater = selectedRating && selectedRating.userId !== myId ? users.find((u) => u.id === selectedRating.userId) : undefined;
+  const who = selectedRating ? (selectedRating.userId === myId ? 'You' : rater?.name) : '';
   // Everyone I follow who rated the selected place, for the "also rated by" line.
   const othersHere = selectedPlace
-    ? ratings.filter((r) => r.placeId === selectedPlace.id && r.id !== selectedRating?.id && (r.userId === ME || follows.includes(r.userId)))
+    ? ratings.filter((r) => r.placeId === selectedPlace.id && r.id !== selectedRating?.id && (r.userId === myId || follows.includes(r.userId)))
     : [];
   const carousel = pins
     .map((p) => ({ pin: p, place: places.find((pl) => pl.id === p.id)! }))
@@ -248,7 +248,7 @@ export default function HomeScreen() {
                 <Text style={text.meta}>
                   Also rated by{' '}
                   {othersHere
-                    .map((r) => `${r.userId === ME ? 'you' : users.find((u) => u.id === r.userId)?.name.split(' ')[0]} (${r.score})`)
+                    .map((r) => `${r.userId === myId ? 'you' : users.find((u) => u.id === r.userId)?.name.split(' ')[0]} (${r.score})`)
                     .join(', ')}
                 </Text>
               )}

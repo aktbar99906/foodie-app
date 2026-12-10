@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Icon, SectionHeader, text } from '@/components/ui';
+import { GUIDE } from '@/src/data/guideRoutes';
 import type { Game } from '@/src/data/sample';
-import { ME } from '@/src/data/sample';
-import { useStore, voteWinner } from '@/src/state/AppStore';
+import { useMyId, useStore, voteWinner } from '@/src/state/AppStore';
 import { colors, radius, shadow, type } from '@/src/theme';
 
 // Four dishes of a game as a 2x2 tile: photos where there are any, the dish colour and name otherwise.
@@ -34,10 +34,12 @@ function Mosaic({ game, height, names = false }: { game: Game; height: number; n
 const roundName = (n: number) => (n >= 16 ? `Round of ${n}` : n >= 8 ? 'Quarter-finals' : n >= 4 ? 'Semi-finals' : 'Final');
 
 export default function GamesScreen() {
+  const myId = useMyId();
   const { games, users, votes, places } = useStore();
-  const myVotes = votes.filter((v) => v.memberIds.includes(ME));
+  const myVotes = votes.filter((v) => v.memberIds.includes(myId));
   const [featured, ...rest] = games;
-  const handle = (id: string) => (id === ME ? 'you' : `@${users.find((u) => u.id === id)?.handle ?? 'unknown'}`);
+  const handle = (id: string) =>
+    id === myId ? 'you' : id === GUIDE ? 'Eat&Meet' : `@${users.find((u) => u.id === id)?.handle ?? 'unknown'}`;
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
@@ -58,7 +60,7 @@ export default function GamesScreen() {
             const voted = Object.keys(v.votes).length;
             const done = v.closed || v.memberIds.every((m) => v.votes[m]);
             const winner = done ? places.find((p) => p.id === voteWinner(v)) : undefined;
-            const missing = !done && !v.votes[ME];
+            const missing = !done && !v.votes[myId];
             return (
               <Pressable key={v.id} accessibilityRole="button" onPress={() => router.push(`/vote/${v.id}`)} style={styles.voteRow}>
                 <View style={[styles.voteIcon, { backgroundColor: done ? '#E3F1EE' : colors.soft }]}>

@@ -2,11 +2,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, Button, Card, text } from '@/components/ui';
-import { ME } from '@/src/data/sample';
-import { useStore, voteCounts, voteWinner } from '@/src/state/AppStore';
+import { useMyId, useStore, voteCounts, voteWinner } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
 export default function VoteScreen() {
+  const myId = useMyId();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { votes, places, users, castVote, closeVote } = useStore();
   const vote = votes.find((v) => v.id === id);
@@ -18,8 +18,8 @@ export default function VoteScreen() {
   const done = vote.closed || everyoneVoted;
   const winnerId = done ? voteWinner(vote) : undefined;
   const winner = places.find((p) => p.id === winnerId);
-  const myVote = vote.votes[ME];
-  const nameOf = (uid: string) => (uid === ME ? 'You' : (users.find((u) => u.id === uid)?.name.split(' ')[0] ?? ''));
+  const myVote = vote.votes[myId];
+  const nameOf = (uid: string) => (uid === myId ? 'You' : (users.find((u) => u.id === uid)?.name.split(' ')[0] ?? ''));
   const waiting = vote.memberIds.filter((m) => !vote.votes[m]);
 
   const share = () =>
@@ -102,7 +102,7 @@ export default function VoteScreen() {
       {!done && (
         <View style={styles.actions}>
           <Button label="Invite friends" variant="outline" onPress={share} style={{ flex: 1 }} />
-          {vote.creatorId === ME && total > 0 && <Button label="End vote" onPress={() => closeVote(vote.id)} style={{ flex: 1 }} />}
+          {vote.creatorId === myId && total > 0 && <Button label="End vote" onPress={() => closeVote(vote.id)} style={{ flex: 1 }} />}
         </View>
       )}
       <Text style={[text.meta, { textAlign: 'center' }]}>Sample data: live voting between phones comes with the backend.</Text>

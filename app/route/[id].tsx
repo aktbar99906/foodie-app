@@ -6,11 +6,11 @@ import PlacesMap from '@/components/PlacesMap';
 import type { MapPin } from '@/components/PlacesMap.types';
 import { Button, Card, text } from '@/components/ui';
 import { GUIDE } from '@/src/data/guideRoutes';
-import { ME } from '@/src/data/sample';
-import { placeStats, useStore } from '@/src/state/AppStore';
+import { placeStats, useMyId, useStore } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
 export default function RouteScreen() {
+  const myId = useMyId();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { routes, places, users, ratings, savedRoutes, toggleSaveRoute } = useStore();
   const route = routes.find((r) => r.id === id);
@@ -42,7 +42,7 @@ export default function RouteScreen() {
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: route.title }} />
       <Text style={text.meta}>
-        {stops.length} stops · by {route.creatorId === ME ? 'you' : route.creatorId === GUIDE ? 'Eat&Meet guide' : `@${creator?.handle}`}
+        {stops.length} stops · by {route.creatorId === myId ? 'you' : route.creatorId === GUIDE ? 'Eat&Meet guide' : `@${creator?.handle}`}
       </Text>
       {!!route.note && <Text style={text.body}>{route.note}</Text>}
 

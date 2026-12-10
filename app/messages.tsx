@@ -1,23 +1,40 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, SectionTitle, text } from '@/components/ui';
-import { ME } from '@/src/data/sample';
-import { useStore } from '@/src/state/AppStore';
+import { Avatar, Button, SectionTitle, text } from '@/components/ui';
+import { useMyId, useStore } from '@/src/state/AppStore';
 import { colors } from '@/src/theme';
 
 // Inbox: conversations, newest first, then friends to start one with.
 export default function MessagesScreen() {
-  const { users, messages, unreadFrom, friends } = useStore();
+  const myId = useMyId();
+  const { users, messages, unreadFrom, friends, incomingRequests, acceptFriendRequest, declineFriendRequest, cloud } = useStore();
+  const askers = incomingRequests.map((id) => users.find((u) => u.id === id)).filter((u) => !!u);
   const convos = Object.entries(messages)
     .filter(([, list]) => list.length > 0)
     .map(([userId, list]) => ({ user: users.find((u) => u.id === userId), last: list[list.length - 1] }))
     .filter((c) => c.user)
     .sort((a, b) => b.last.at.localeCompare(a.last.at));
-  const others = users.filter((u) => u.id !== ME && !messages[u.id]?.length);
+  // With real accounts you can only write to friends; the demo lets you write to every sample user.
+  const others = users.filter((u) => u.id !== myId && !messages[u.id]?.length && (!cloud || friends.includes(u.id)));
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+      {askers.length > 0 && <SectionTitle>Friend requests</SectionTitle>}
+      {askers.map((u) => (
+        <View key={u.id} style={styles.row}>
+          <Pressable accessibilityRole="link" onPress={() => router.push(`/user/${u.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+            <Avatar name={u.name} color={u.color} />
+            <View style={{ flex: 1 }}>
+              <Text style={text.title}>{u.name}</Text>
+              <Text style={text.meta}>@{u.handle} wants to be your friend</Text>
+            </View>
+          </Pressable>
+          <Button label="Accept" onPress={() => acceptFriendRequest(u.id)} />
+          <Button label="✕" variant="quiet" onPress={() => declineFriendRequest(u.id)} />
+        </View>
+      ))}
+
       {convos.length === 0 && <Text style={text.meta}>No messages yet. Start one from a foodie’s profile or below.</Text>}
       {convos.map(({ user, last }) => {
         const unread = unreadFrom(user!.id);
@@ -27,7 +44,7 @@ export default function MessagesScreen() {
             <View style={{ flex: 1 }}>
               <Text style={[text.title, unread > 0 && { fontWeight: '900' }]}>{user!.name}</Text>
               <Text style={text.meta} numberOfLines={1}>
-                {last.from === ME ? 'You: ' : ''}
+                {last.from === myId ? 'You: ' : ''}
                 {last.text}
               </Text>
             </View>

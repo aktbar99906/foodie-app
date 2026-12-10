@@ -6,9 +6,12 @@ One codebase runs on **iPhone, Android and the desktop browser** (Expo + React N
 
 ## Status
 
-Phase 1 (this version): a welcome screen with Register and Sign in, then all four pages with sample data. Accounts, ratings, follows and games are saved on the device for now.
+The app runs in one of two modes:
 
-Password rules: 8 to 18 characters, at least 1 capital letter and at least 1 symbol. Forgot password shows the reset flow; real reset emails start once Supabase Auth is connected.
+- **Online (Supabase)**, when `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` are set: real accounts with confirmation and password-reset emails, and shared data (ratings, places, friends, chat, games, routes, group votes, photos). Setup: [supabase/README.md](supabase/README.md).
+- **Local demo**, without those keys: sample users and data, saved only on the device. The phone-frame artifact uses this mode, because it cannot reach outside servers.
+
+Password rules: 8 to 18 characters, at least 1 capital letter and at least 1 symbol.
 
 | Page | What works now |
 | --- | --- |
@@ -17,7 +20,7 @@ Password rules: 8 to 18 characters, at least 1 capital letter and at least 1 sym
 | Explore | Most recommended places by average score, follow and unfollow foodies |
 | Profile | Your details, stats, your ratings and your games |
 
-Next: Supabase backend (accounts, shared data, photos), Google Places search for any restaurant worldwide, then the admin panel for managing content and reports.
+Next: profile editing (city, bio), push notifications, then the admin panel for managing content and reports.
 
 ## Run it
 

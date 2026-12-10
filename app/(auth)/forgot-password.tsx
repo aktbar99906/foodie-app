@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { Button, TextField } from '@/components/ui';
+import { cloudEnabled } from '@/src/backend/client';
 import { useAuth } from '@/src/state/AuthStore';
 import { colors } from '@/src/theme';
 
@@ -27,7 +28,7 @@ export default function ForgotPassword() {
           <Text style={styles.body}>
             If an account exists for {email.trim()}, we have sent a link to reset the password.
           </Text>
-          <Text style={styles.note}>Test version: reset emails start working once the app is connected to its server.</Text>
+          {!cloudEnabled && <Text style={styles.note}>Demo version: no email is sent. Reset emails work in the online version.</Text>}
           <Button label="Back to sign in" onPress={() => router.back()} />
         </>
       ) : (

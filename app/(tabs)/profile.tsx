@@ -5,22 +5,22 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PlaceCover } from '@/components/brand';
 import { RatingDetailsView } from '@/components/RatingDetailsView';
 import { Avatar, Button, Card, Icon, ScoreBadge, SectionHeader, Segmented, text } from '@/components/ui';
-import { ME } from '@/src/data/sample';
-import { useStore } from '@/src/state/AppStore';
+import { useMyId, useStore } from '@/src/state/AppStore';
 import { CUISINE_LABEL, cuisineFeelings, progress } from '@/src/survey/questions';
 import { useAuth } from '@/src/state/AuthStore';
 import { colors, radius, scoreTier, shadow, type } from '@/src/theme';
 import { APP_VERSION } from '@/src/version';
 
 export default function ProfileScreen() {
-  const { me, ratings, places, follows, games, routes, savedRoutes, resetAll, surveys, friends, messages, unreadFrom, users } = useStore();
+  const myId = useMyId();
+  const { me, ratings, places, follows, games, routes, savedRoutes, resetAll, surveys, friends, messages, unreadFrom, users, cloud, incomingRequests } = useStore();
   const unread = Object.keys(messages).reduce((n, id) => n + unreadFrom(id), 0);
-  const myRoutes = routes.filter((r) => r.creatorId === ME || savedRoutes.includes(r.id));
+  const myRoutes = routes.filter((r) => r.creatorId === myId || savedRoutes.includes(r.id));
   const { user, signOut } = useAuth();
   const fullName = user ? `${user.name} ${user.surname}` : me.name;
-  const mine = ratings.filter((r) => r.userId === ME);
-  const myGames = games.filter((g) => g.creatorId === ME);
-  const mySurvey = surveys[ME] ?? {};
+  const mine = ratings.filter((r) => r.userId === myId);
+  const myGames = games.filter((g) => g.creatorId === myId);
+  const mySurvey = surveys[myId] ?? {};
   const survey = progress(mySurvey);
   const feelings = cuisineFeelings(mySurvey);
   const loves = [
@@ -40,7 +40,7 @@ export default function ProfileScreen() {
     { id: 'explorer', label: 'Explorer', ios: 'map.fill', android: 'travel_explore', done: areas.size >= 4, left: `${Math.max(4 - areas.size, 0)} more areas` },
     { id: 'social', label: 'Social', ios: 'person.2.fill', android: 'group', done: friends.length >= 3, left: `${Math.max(3 - friends.length, 0)} more friends` },
     { id: 'maker', label: 'Game maker', ios: 'gamecontroller.fill', android: 'sports_esports', done: myGames.length >= 1, left: 'Make a game' },
-    { id: 'route', label: 'Route builder', ios: 'point.topleft.down.to.point.bottomright.curvepath.fill', android: 'route', done: routes.some((r) => r.creatorId === ME), left: 'Make a route' },
+    { id: 'route', label: 'Route builder', ios: 'point.topleft.down.to.point.bottomright.curvepath.fill', android: 'route', done: routes.some((r) => r.creatorId === myId), left: 'Make a route' },
     { id: 'taste', label: 'Taste mapped', ios: 'sparkles', android: 'auto_awesome', done: survey.percent === 100, left: 'Finish the survey' },
   ];
   const earned = badges.filter((b) => b.done).length;
@@ -51,7 +51,7 @@ export default function ProfileScreen() {
         <View style={styles.bannerBlob} />
         <View style={styles.bannerBlob2} />
         <View style={styles.bannerTop}>
-          <Text style={styles.city}>📍 {me.city}</Text>
+          <Text style={styles.city}>{me.city ? `📍 ${me.city}` : ''}</Text>
           <Pressable accessibilityRole="button" onPress={signOut} style={styles.signOut}>
             <Text style={styles.signOutText}>Sign out</Text>
           </Pressable>
@@ -120,6 +120,13 @@ export default function ProfileScreen() {
           <Icon ios="bubble.left.and.bubble.right.fill" android="forum" size={20} color={colors.accent} />
         </View>
         <Text style={[text.title, { flex: 1 }]}>Messages</Text>
+        {incomingRequests.length > 0 && (
+          <View style={styles.unread}>
+            <Text style={styles.unreadText}>
+              {incomingRequests.length} friend request{incomingRequests.length > 1 ? 's' : ''}
+            </Text>
+          </View>
+        )}
         {unread > 0 && (
           <View style={styles.unread}>
             <Text style={styles.unreadText}>{unread} new</Text>
@@ -237,7 +244,7 @@ export default function ProfileScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={text.title}>{r.title}</Text>
-                <Text style={text.meta}>{r.creatorId === ME ? 'Made by you' : 'Saved'}</Text>
+                <Text style={text.meta}>{r.creatorId === myId ? 'Made by you' : 'Saved'}</Text>
               </View>
               <Button label="Open" variant="outline" onPress={() => router.push(`/route/${r.id}`)} />
             </Card>
@@ -246,7 +253,7 @@ export default function ProfileScreen() {
       )}
 
       <View style={{ marginTop: 20, gap: 4 }}>
-        <Button label="Reset sample data" variant="quiet" onPress={resetAll} />
+        {!cloud && <Button label="Reset sample data" variant="quiet" onPress={resetAll} />}
         <Text style={[text.meta, { textAlign: 'center' }]}>App version {APP_VERSION}</Text>
       </View>
     </ScrollView>

@@ -1,8 +1,10 @@
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, View } from 'react-native';
 import 'react-native-reanimated';
 
-import { AppStoreProvider } from '@/src/state/AppStore';
+import { SyncBanner } from '@/components/SyncBanner';
+import { AppStoreProvider, useStore } from '@/src/state/AppStore';
 import { AuthProvider, useAuth } from '@/src/state/AuthStore';
 import { colors } from '@/src/theme';
 
@@ -20,6 +22,7 @@ export default function RootLayout() {
         <ThemeProvider value={theme}>
           <StatusBar style="dark" />
           <RootStack />
+          <SyncBanner />
         </ThemeProvider>
       </AppStoreProvider>
     </AuthProvider>
@@ -27,15 +30,28 @@ export default function RootLayout() {
 }
 
 function RootStack() {
-  const { ready, user } = useAuth();
+  const { ready, user, recovering } = useAuth();
+  const { ready: dataReady } = useStore();
   if (!ready) return null;
-  const signedIn = !!user;
+  const signedIn = !!user && !recovering;
+  // Wait for the first load from the server, so no screen opens with empty data.
+  if (signedIn && !dataReady) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator color={colors.accent} size="large" />
+      </View>
+    );
+  }
 
   return (
     <Stack screenOptions={{ headerTintColor: colors.accent, headerTitleStyle: { color: colors.text } }}>
       {/* Signed out: welcome, register, sign in, forgot password */}
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!user}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      </Stack.Protected>
+      {/* Opened a password-reset link: choose a new password first */}
+      <Stack.Protected guard={!!user && recovering}>
+        <Stack.Screen name="new-password" options={{ title: 'New password', headerBackVisible: false }} />
       </Stack.Protected>
       {/* Signed in: the app */}
       <Stack.Protected guard={signedIn}>

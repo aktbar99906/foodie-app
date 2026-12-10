@@ -27,7 +27,16 @@ function fit(points: LatLng[]): Bounds {
 
 export default function PlacesMap({ pins, selectedId, onSelect, path }: PlacesMapProps) {
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const b = path && path.length > 1 ? fit(path) : BOUNDS;
+  // Widen the city view when a pin lies outside it, e.g. a searched place in Maslak.
+  const outside = pins.filter((p) => p.latitude > BOUNDS.north || p.latitude < BOUNDS.south || p.longitude < BOUNDS.west || p.longitude > BOUNDS.east);
+  const b0 =
+    path && path.length > 1
+      ? fit(path)
+      : outside.length > 0
+        ? fit([...pins, { latitude: BOUNDS.north, longitude: BOUNDS.west }, { latitude: BOUNDS.south, longitude: BOUNDS.east }])
+        : BOUNDS;
+  // Keep searched pins below the search bar and filter chips.
+  const b = outside.length > 0 && !(path && path.length > 1) ? { ...b0, north: b0.north + (b0.north - b0.south) * 0.3 } : b0;
   const x = (longitude: number) => (longitude - b.west) / (b.east - b.west);
   const y = (latitude: number) => (b.north - latitude) / (b.north - b.south);
   const segments =

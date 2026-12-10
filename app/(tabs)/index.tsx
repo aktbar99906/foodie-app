@@ -10,7 +10,7 @@ import { PlaceCover } from '@/components/brand';
 import { Avatar, Button, Chip, Icon, IconButton, ScoreBadge, Segmented, text } from '@/components/ui';
 import { ME } from '@/src/data/sample';
 import { meetsAll, Need, NEEDS, placeNeeds } from '@/src/logic/filters';
-import { googleEnabled, GooglePlace, nearbyRestaurants, toAppPlace } from '@/src/places/google';
+import { googleEnabled, GooglePlace, nearbyRestaurants, searchRestaurants, toAppPlace } from '@/src/places/google';
 import { useStore } from '@/src/state/AppStore';
 import { colors, radius, scoreTier, shadow } from '@/src/theme';
 
@@ -48,6 +48,31 @@ export default function HomeScreen() {
         setGoogleError(e instanceof Error ? e.message : String(e));
       });
   }, []);
+
+  // Typing in the search box also asks Google, so places outside the loaded area (e.g. Maslak) are found.
+  const [found, setFound] = useState<{ q: string; list: GooglePlace[] }>({ q: '', list: [] });
+  useEffect(() => {
+    if (!googleEnabled || q.length < 3) return;
+    let live = true;
+    const t = setTimeout(() => {
+      searchRestaurants(query, { latitude: 41.03, longitude: 28.99 })
+        .then((list) => live && setFound({ q, list }))
+        .catch((e) => {
+          console.warn(e);
+          if (live) setGoogleError(e instanceof Error ? e.message : String(e));
+        });
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [q, query]);
+  const searched = q.length >= 3 && found.q === q ? found.list : [];
+  const googlePlaces = useMemo(() => {
+    const seen = new Set(searched.map((g) => g.googlePlaceId));
+    const near = nearby.filter((g) => !seen.has(g.googlePlaceId)).filter((g) => !q || `${g.name} ${g.address} ${g.primaryType ?? ''}`.toLocaleLowerCase().includes(q));
+    return [...searched, ...near];
+  }, [nearby, searched, q]);
 
   const needsByPlace = useMemo(() => placeNeeds(ratings), [ratings]);
   const toggleNeed = (n: Need) => setNeeds((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
@@ -89,9 +114,8 @@ export default function HomeScreen() {
   const googlePins = useMemo(() => {
     if (filter !== 'everyone' || needs.length > 0) return [];
     const taken = new Set(pins.map((p) => places.find((pl) => pl.id === p.id)?.googlePlaceId).filter(Boolean));
-    return nearby
+    return googlePlaces
       .filter((g) => !taken.has(g.googlePlaceId))
-      .filter((g) => !q || `${g.name} ${g.address} ${g.primaryType ?? ''}`.toLocaleLowerCase().includes(q))
       .map<MapPin>((g) => ({
         id: `g:${g.googlePlaceId}`,
         name: g.name,
@@ -101,9 +125,9 @@ export default function HomeScreen() {
         mine: false,
         color: '#78716C',
       }));
-  }, [nearby, pins, places, filter, needs, q]);
+  }, [googlePlaces, pins, places, filter, needs]);
 
-  const selectedGoogle = nearby.find((g) => `g:${g.googlePlaceId}` === selectedId && !pins.some((p) => p.id === selectedId));
+  const selectedGoogle = googlePlaces.find((g) => `g:${g.googlePlaceId}` === selectedId && !pins.some((p) => p.id === selectedId));
   const selectedPin = pins.find((p) => p.id === selectedId);
   const selectedRating = selectedPin ? ratings.find((r) => r.id === selectedPin.ratingId) : undefined;
   const selectedPlace = selectedPin ? places.find((p) => p.id === selectedPin.id) : undefined;
@@ -263,6 +287,29 @@ export default function HomeScreen() {
                 </View>
               </Pressable>
             ))}
+          </ScrollView>
+        ) : q && googlePins.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+            {googlePlaces
+              .filter((g) => googlePins.some((p) => p.id === `g:${g.googlePlaceId}`))
+              .map((g) => (
+                <Pressable
+                  key={g.googlePlaceId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${g.name}, not rated yet`}
+                  onPress={() => setSelectedId(`g:${g.googlePlaceId}`)}
+                  style={styles.mini}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={text.title} numberOfLines={1}>
+                      {g.name}
+                    </Text>
+                    <Text style={text.meta} numberOfLines={1}>
+                      {g.address}
+                    </Text>
+                    <Text style={[styles.miniTier, { color: '#78716C' }]}>Not rated yet · Google Maps</Text>
+                  </View>
+                </Pressable>
+              ))}
           </ScrollView>
         ) : (
           <View style={styles.empty}>

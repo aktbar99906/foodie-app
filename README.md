@@ -47,3 +47,8 @@ src/data/sample.ts   sample restaurants, users, ratings and games
 src/state/           app state, saved on the device
 src/theme.ts         colours
 ```
+
+## Android phone preview
+
+- Netlify: the app inside an Android phone frame is served at `/phone/`.
+- Claude artifact: `npm run build:android-frame`, then publish `web-android/index.html` and `web-android/app.html`.

@@ -43,7 +43,7 @@ type Raw = {
   shortFormattedAddress?: string;
   location?: { latitude: number; longitude: number };
   primaryTypeDisplayName?: { text: string };
-  addressComponents?: { shortText: string; types: string[] }[];
+  addressComponents?: { shortText?: string; types?: string[] }[];
 };
 
 function toPlace(r: Raw): GooglePlace {
@@ -54,7 +54,7 @@ function toPlace(r: Raw): GooglePlace {
     latitude: r.location?.latitude ?? 0,
     longitude: r.location?.longitude ?? 0,
     primaryType: r.primaryTypeDisplayName?.text,
-    country: r.addressComponents?.find((c) => c.types.includes('country'))?.shortText ?? 'TR',
+    country: r.addressComponents?.find((c) => c.types?.includes('country'))?.shortText ?? 'TR',
   };
 }
 

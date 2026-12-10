@@ -38,14 +38,14 @@ export default function HomeScreen() {
 
   // Real restaurants from Google Maps around the city centre, shown as grey pins until rated.
   const [nearby, setNearby] = useState<GooglePlace[]>([]);
-  const [googleError, setGoogleError] = useState(false);
+  const [googleError, setGoogleError] = useState('');
   useEffect(() => {
     if (!googleEnabled) return;
     nearbyRestaurants(41.025, 28.985)
       .then(setNearby)
       .catch((e) => {
         console.warn(e);
-        setGoogleError(true);
+        setGoogleError(e instanceof Error ? e.message : String(e));
       });
   }, []);
 
@@ -268,7 +268,7 @@ export default function HomeScreen() {
           <View style={styles.empty}>
             <Text style={text.body}>
               {q ? `No places match “${query}”.` : 'No places match these filters yet.'}
-              {googleError ? ' Could not load places from Google.' : ''}
+              {googleError ? ` Could not load places from Google (${googleError}).` : ''}
             </Text>
           </View>
         )}

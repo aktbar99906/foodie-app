@@ -1,3 +1,4 @@
+import { builtInDishPhoto } from '@/src/data/dishPhotos';
 import { guidePlaces, guideRoutes } from '@/src/data/guideRoutes';
 import type { Answer, SurveyAnswers } from '@/src/survey/questions';
 import { sampleSurveys } from '@/src/survey/samples';
@@ -340,8 +341,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const allGames = useMemo(
     () =>
       state.games.map((g) => {
+        // The user's own photo wins, then the game's, then the bundled photo of that dish.
         const photos = state.dishPhotos?.[g.id];
-        return photos ? { ...g, dishes: g.dishes.map((d) => ({ ...d, photo: photos[d.name] ?? d.photo })) } : g;
+        return { ...g, dishes: g.dishes.map((d) => ({ ...d, photo: photos?.[d.name] ?? d.photo ?? builtInDishPhoto(d.name) })) };
       }),
     [state.games, state.dishPhotos],
   );

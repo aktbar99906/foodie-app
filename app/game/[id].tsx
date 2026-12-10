@@ -127,6 +127,9 @@ export default function PlayGame() {
       </View>
       <DishCard dish={b} onPress={() => pick(b)} />
       <Button label="Add or change dish photos" variant="quiet" onPress={() => router.push(`/game-photos/${game.id}`)} />
+      <Text style={styles.credits} onPress={() => router.push('/photo-credits')}>
+        Photo credits
+      </Text>
     </ScrollView>
   );
 }
@@ -154,6 +157,7 @@ const styles = StyleSheet.create({
   kicker: { fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', color: colors.accent },
   h1: { fontSize: 28, fontWeight: '900', color: colors.text, textAlign: 'center', letterSpacing: -0.5 },
   sub: { fontSize: 14, color: colors.muted, marginTop: -8, marginBottom: 4 },
+  credits: { fontSize: 12, color: colors.muted, textAlign: 'center', textDecorationLine: 'underline' },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: colors.border },
   dotDone: { backgroundColor: colors.saffron },

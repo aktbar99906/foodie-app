@@ -55,7 +55,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
           <svg viewBox="0 0 24 24"><path d="M8 3h2V1h4v2h2a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/></svg>
         </span>
       </div>
-      <iframe id="app" src="app.html" title="Eat&amp;Meet uygulaması"></iframe>
+      <iframe id="app" src="__APP_SRC__" title="Eat&amp;Meet uygulaması"></iframe>
       <div id="nav"><span></span></div>
     </div>
   </div>
@@ -76,7 +76,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   const tick = () => { const d = new Date(); clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   tick(); setInterval(tick, 15000);
   const app = document.getElementById('app');
-  document.getElementById('restart').addEventListener('click', () => { app.src = 'about:blank'; setTimeout(() => { app.src = 'app.html'; }, 60); });
+  document.getElementById('restart').addEventListener('click', () => { app.src = 'about:blank'; setTimeout(() => { app.src = '__APP_SRC__'; }, 60); });
 }
 </script>
 </body>

@@ -1,13 +1,14 @@
 # Netlify web deploy of the Expo app.
-# Set EXPO_PUBLIC_GOOGLE_MAPS_API_KEY under Site configuration > Environment variables.
+# Set EXPO_PUBLIC_GOOGLE_MAPS_API_KEY under Project configuration > Environment variables.
 [build]
-  command = "npx expo export -p web"
+  command = "npx expo export -p web && node scripts/build-android-frame.mjs netlify"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
 
-# expo-router handles every path in the browser.
+# The Android phone frame lives at /phone/ (served as a real file, so it wins over the rule below).
+# expo-router handles every other path in the browser.
 [[redirects]]
   from = "/*"
   to = "/index.html"
